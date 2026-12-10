@@ -45,18 +45,25 @@ function sizeAttributes(scene: Scene, output: OutputSettings) {
   };
 }
 
-export function outlineSvg(svg: string, output: OutputSettings): string {
+export function outlineSvg(
+  svg: string,
+  output: OutputSettings,
+  preview = false,
+): string {
   const scene = parseScene(svg);
   const { box } = scene;
   const { width, height } = sizeAttributes(scene, output);
-  const stroke = String(Math.round(hairline(scene, output) * 10000) / 10000);
+  const stroke = preview
+    ? "1.5"
+    : String(Math.round(hairline(scene, output) * 10000) / 10000);
+  const effect = preview ? ' vector-effect="non-scaling-stroke"' : "";
   const paths = scene.items
     .map((item) => {
       const color = item.fill?.hex ?? item.stroke?.hex ?? "000000";
       const transform = item.transform
         ? ` transform="${escapeAttr(item.transform)}"`
         : "";
-      return `<path d="${escapeAttr(item.d)}"${transform} stroke="#${color}"/>`;
+      return `<path d="${escapeAttr(item.d)}"${transform}${effect} stroke="#${color}"/>`;
     })
     .join("\n");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.width} ${box.height}" width="${width}" height="${height}">\n<g fill="none" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">\n${paths}\n</g>\n</svg>\n`;

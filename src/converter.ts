@@ -527,7 +527,7 @@ export function mountConverter(root: HTMLElement): void {
     if (output.outline) {
       const { outlineSvg } = await import("./export");
       if (token !== previewToken) return;
-      svg = outlineSvg(entry.svg, output);
+      svg = outlineSvg(entry.svg, output, true);
     }
     if (entry.vectorUrl) URL.revokeObjectURL(entry.vectorUrl);
     const blob = new Blob([svg], { type: "image/svg+xml" });
