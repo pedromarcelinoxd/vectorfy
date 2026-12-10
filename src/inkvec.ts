@@ -1,3 +1,5 @@
+import { binarize, type Prepare } from "./settings";
+
 export interface TraceResult {
   svg: string;
   nodes: number;
@@ -22,6 +24,7 @@ interface PendingTrace {
 }
 
 const MAX_DIMENSION = 1024;
+const MAX_CUT_DIMENSION = 2048;
 
 let worker: Worker | undefined;
 let nextId = 0;
@@ -77,13 +80,12 @@ export function cancelTrace() {
 export async function traceImage(
   file: Blob,
   options: string,
+  prepare?: Prepare,
 ): Promise<TraceResult> {
   const bitmap = await createImageBitmap(file);
   try {
-    const scale = Math.min(
-      1,
-      MAX_DIMENSION / Math.max(bitmap.width, bitmap.height),
-    );
+    const limit = prepare ? MAX_CUT_DIMENSION : MAX_DIMENSION;
+    const scale = Math.min(1, limit / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
 
@@ -92,9 +94,11 @@ export async function traceImage(
     if (!context) {
       throw new Error("Canvas 2D is not available in this browser.");
     }
+    if (prepare?.blur) context.filter = `blur(${prepare.blur}px)`;
     context.drawImage(bitmap, 0, 0, width, height);
 
     const image = context.getImageData(0, 0, width, height);
+    if (prepare) binarize(image.data, prepare);
     const pixels = new Uint8Array(image.data);
 
     const id = ++nextId;

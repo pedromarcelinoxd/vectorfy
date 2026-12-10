@@ -109,3 +109,47 @@ test("traces again when the settings change", async ({ page }) => {
   await page.getByRole("button", { name: "Restore defaults" }).click();
   await expect(page.locator("#opt-mono")).not.toBeChecked();
 });
+
+test("cut style traces a thin line drawing into circles", async ({
+  page,
+}, info) => {
+  const png = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(600, 400);
+    const g = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, 600, 400);
+    g.strokeStyle = "#222";
+    g.lineWidth = 1.5;
+    for (const [x, y, r] of [
+      [200, 200, 150],
+      [200, 200, 40],
+      [450, 200, 25],
+    ] as const) {
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    const blob = await canvas.convertToBlob({ type: "image/png" });
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+  await page.setInputFiles("#file", {
+    name: "drawing.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png),
+  });
+  await expect(page.locator("#download")).toBeEnabled();
+  await page.locator("#opt-style").selectOption("cut");
+  await expect(page.locator("#opt-threshold")).toBeVisible();
+  await expect(page.locator("#opt-colors")).toBeHidden();
+  await expect(page.locator("#opt-mode")).toHaveValue("balanced");
+  await expect(page.locator("#vector-under")).toBeVisible();
+  await expect(page.locator("#status")).toBeHidden();
+
+  await page.getByRole("radio", { name: "DXF" }).check();
+  const dxf = (
+    await save(page, "#download", info.outputPath("cut.dxf"))
+  ).bytes.toString();
+  const circles = dxf.match(/\nCIRCLE\n/g) ?? [];
+  expect(circles.length).toBe(6);
+  expect(dxf).not.toContain("\nLINE\n");
+});

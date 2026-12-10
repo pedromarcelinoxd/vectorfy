@@ -42,6 +42,8 @@ interface Subpath extends Contour {
 
 const MAX_DEPTH = 16;
 const TAU = Math.PI * 2;
+const CLOSE_GAP = 1;
+const MIN_SWEEP = Math.PI / 9;
 
 function distanceToChord(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
@@ -362,10 +364,9 @@ function resample(points: Point[], count: number): Point[] {
   return out;
 }
 
-export function fitCircle(outline: Point[]): Circle | undefined {
-  if (outline.length < 12) return undefined;
-  const points = resample(outline, 64);
+function kasa(points: Point[]): Circle | undefined {
   const n = points.length;
+  if (n < 3) return undefined;
   let mx = 0;
   let my = 0;
   for (const p of points) {
@@ -398,11 +399,24 @@ export function fitCircle(outline: Point[]): Circle | undefined {
   const vc = (bv * suu - bu * suv) / det;
   const center = { x: uc + mx, y: vc + my };
   const radius = Math.sqrt(uc * uc + vc * vc + (suu + svv) / n);
-  if (!(radius >= 1)) return undefined;
+  return Number.isFinite(radius) ? { center, radius } : undefined;
+}
 
-  const limit = Math.min(Math.max(0.75, radius * 0.03), radius * 0.2);
+export function fitCircle(outline: Point[]): Circle | undefined {
+  if (outline.length < 20) return undefined;
+  const even = resample(outline, 64);
+  const fit = kasa(even);
+  if (!fit || !(fit.radius >= 1)) return undefined;
+  const { center, radius } = fit;
+  const limit = Math.min(Math.max(1.5, radius * 0.06), radius * 0.2);
   const off = (p: Point) =>
     Math.abs(Math.hypot(p.x - center.x, p.y - center.y) - radius);
+  const rms = Math.sqrt(
+    even.reduce((sum, p) => sum + off(p) ** 2, 0) / even.length,
+  );
+  if (rms > Math.min(Math.max(0.45, radius * 0.012), radius * 0.1)) {
+    return undefined;
+  }
   const angles: number[] = [];
   for (let i = 0; i < outline.length; i++) {
     const p = outline[i] as Point;
@@ -418,8 +432,20 @@ export function fitCircle(outline: Point[]): Circle | undefined {
   return gap <= Math.PI / 4 ? { center, radius } : undefined;
 }
 
+function nearlyClosed(subpath: Subpath): boolean {
+  if (subpath.closed) return true;
+  const first = subpath.points[0];
+  const last = subpath.points.at(-1);
+  return (
+    subpath.points.length > 3 &&
+    first !== undefined &&
+    last !== undefined &&
+    Math.hypot(first.x - last.x, first.y - last.y) <= CLOSE_GAP
+  );
+}
+
 function wholeCircle(subpath: Subpath): Circle | undefined {
-  if (!subpath.closed) return undefined;
+  if (!nearlyClosed(subpath)) return undefined;
   const [first] = subpath.segments;
   if (
     first?.kind === "arc" &&
@@ -465,6 +491,149 @@ function mergeLines(segments: Primitive[], closed: boolean): Primitive[] {
   return out;
 }
 
+function samples(segment: Primitive): Point[] {
+  if (segment.kind === "line")
+    return [segment.a, mid(segment.a, segment.b), segment.b];
+  if (segment.kind === "circle") return [];
+  const a0 = angle(segment.start, segment.center);
+  let sweep = turn(angle(segment.end, segment.center) - a0);
+  if (!segment.positive) sweep -= TAU;
+  const out: Point[] = [];
+  const steps = Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 12)));
+  for (let k = 0; k <= steps; k++) {
+    const a = a0 + (sweep * k) / steps;
+    out.push({
+      x: segment.center.x + segment.radius * Math.cos(a),
+      y: segment.center.y + segment.radius * Math.sin(a),
+    });
+  }
+  return out;
+}
+
+function arcTolerance(radius: number): number {
+  return Math.min(Math.max(0.6, radius * 0.015), radius * 0.15);
+}
+
+interface Run {
+  circle: Circle;
+  sweep: number;
+}
+
+function fitRun(points: Point[]): Run | undefined {
+  const circle = kasa(points);
+  if (!circle || !(circle.radius >= 1)) return undefined;
+  const limit = arcTolerance(circle.radius);
+  let sweep = 0;
+  let sign = 0;
+  let previous = angle(points[0] as Point, circle.center);
+  for (const p of points) {
+    const off = Math.hypot(p.x - circle.center.x, p.y - circle.center.y);
+    if (Math.abs(off - circle.radius) > limit) return undefined;
+    const a = angle(p, circle.center);
+    let step = a - previous;
+    if (step > Math.PI) step -= TAU;
+    if (step < -Math.PI) step += TAU;
+    previous = a;
+    if (Math.abs(step) < 1e-9) continue;
+    const s = Math.sign(step);
+    if (sign === 0) sign = s;
+    else if (s !== sign && Math.abs(step) > Math.PI / 90) return undefined;
+    sweep += step;
+  }
+  if (Math.abs(sweep) > TAU + Math.PI / 18) return undefined;
+  return { circle, sweep };
+}
+
+function onCircle(p: Point, circle: Circle): Point {
+  const a = angle(p, circle.center);
+  return {
+    x: circle.center.x + circle.radius * Math.cos(a),
+    y: circle.center.y + circle.radius * Math.sin(a),
+  };
+}
+
+function bulge(points: Point[], circle: Circle): boolean {
+  const first = points[0] as Point;
+  const last = points.at(-1) as Point;
+  const limit = arcTolerance(circle.radius);
+  return points.some((p) => distanceToChord(p, first, last) > limit);
+}
+
+export function fitArcs(segments: Primitive[]): Primitive[] {
+  const out: Primitive[] = [];
+  let i = 0;
+  while (i < segments.length) {
+    let points = samples(segments[i] as Primitive);
+    let best: { end: number; run: Run; points: Point[] } | undefined;
+    for (let j = i + 1; j < segments.length; j++) {
+      const next = [...points, ...samples(segments[j] as Primitive).slice(1)];
+      const run = fitRun(next);
+      if (!run) break;
+      points = next;
+      const count = j - i + 1;
+      if (
+        count >= 3 &&
+        Math.abs(run.sweep) >= MIN_SWEEP &&
+        bulge(points, run.circle)
+      ) {
+        best = { end: j, run, points };
+      }
+    }
+    if (best) {
+      const { circle, sweep } = best.run;
+      out.push({
+        kind: "arc",
+        ...circle,
+        start: onCircle(best.points[0] as Point, circle),
+        end: onCircle(best.points.at(-1) as Point, circle),
+        positive: sweep > 0,
+      });
+      i = best.end + 1;
+    } else {
+      out.push(segments[i] as Primitive);
+      i++;
+    }
+  }
+  for (let k = 0; k < out.length; k++) {
+    const arc = out[k] as Primitive;
+    if (arc.kind !== "arc") continue;
+    const before = out[k - 1];
+    const after = out[k + 1];
+    if (before?.kind === "line") out[k - 1] = { ...before, b: arc.start };
+    if (after?.kind === "line") out[k + 1] = { ...after, a: arc.end };
+  }
+  return out;
+}
+
+function sameCircle(a: Circle, b: Circle): boolean {
+  const limit = arcTolerance(Math.max(a.radius, b.radius));
+  return (
+    Math.abs(a.radius - b.radius) <= limit &&
+    Math.hypot(a.center.x - b.center.x, a.center.y - b.center.y) <= limit
+  );
+}
+
+function closedArcs(list: Primitive[]): Circle | undefined {
+  const [first] = list;
+  if (first?.kind !== "arc") return undefined;
+  let length = 0;
+  let x = 0;
+  let y = 0;
+  let r = 0;
+  for (const p of list) {
+    if (p.kind !== "arc" || !sameCircle(p, first)) return undefined;
+    let sweep = turn(angle(p.end, p.center) - angle(p.start, p.center));
+    if (!p.positive) sweep = TAU - sweep;
+    const w = sweep * p.radius;
+    length += w;
+    x += p.center.x * w;
+    y += p.center.y * w;
+    r += p.radius * w;
+  }
+  if (length < first.radius * (TAU - Math.PI / 6)) return undefined;
+  return { center: { x: x / length, y: y / length }, radius: r / length };
+}
+
 export function primitives(
   d: string,
   transform: string,
@@ -473,7 +642,11 @@ export function primitives(
   return tracePath(d, transform, tolerance).flatMap((subpath) => {
     const circle = wholeCircle(subpath);
     if (circle) return [{ kind: "circle" as const, ...circle }];
-    return mergeLines(subpath.segments, subpath.closed);
+    const closed = nearlyClosed(subpath);
+    const fitted = fitArcs(mergeLines(subpath.segments, closed));
+    const whole = closed ? closedArcs(fitted) : undefined;
+    if (whole) return [{ kind: "circle" as const, ...whole }];
+    return mergeLines(fitted, closed);
   });
 }
 

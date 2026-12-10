@@ -1,6 +1,11 @@
 export type TraceMode = "quality" | "balanced" | "fast";
+export type TraceStyle = "color" | "cut";
 
 export interface TraceSettings {
+  style: TraceStyle;
+  threshold: number;
+  invert: boolean;
+  blur: number;
   mode: TraceMode;
   colors: number;
   detail: number;
@@ -24,6 +29,10 @@ export interface OutputSettings {
 }
 
 export const DEFAULT_TRACE: TraceSettings = {
+  style: "color",
+  threshold: 180,
+  invert: false,
+  blur: 0,
   mode: "quality",
   colors: 64,
   detail: 3,
@@ -46,6 +55,7 @@ export const FORMATS: Format[] = ["svg", "pdf", "eps", "dxf", "png"];
 export const UNITS: Unit[] = ["px", "mm", "in"];
 export const PNG_SCALES = [1, 2, 4, 8];
 const MODES: TraceMode[] = ["quality", "balanced", "fast"];
+const STYLES: TraceStyle[] = ["color", "cut"];
 const PRECISION = [0.4, 0.2, 0.1, 0.05, 0.025];
 
 export const MM_PER_UNIT: Record<Unit, number> = {
@@ -69,6 +79,10 @@ export function normalizeTrace(raw: unknown): TraceSettings {
   const v = (raw ?? {}) as Partial<Record<keyof TraceSettings, unknown>>;
   const d = DEFAULT_TRACE;
   return {
+    style: pick(v.style, STYLES, d.style),
+    threshold: Math.round(clamp(v.threshold, 1, 254, d.threshold)),
+    invert: flag(v.invert, d.invert),
+    blur: Math.round(clamp(v.blur, 0, 3, d.blur) * 2) / 2,
     mode: pick(v.mode, MODES, d.mode),
     colors: Math.round(clamp(v.colors, 2, 64, d.colors)),
     detail: Math.round(clamp(v.detail, 1, PRECISION.length, d.detail)),
@@ -93,15 +107,45 @@ export function normalizeOutput(raw: unknown): OutputSettings {
 }
 
 export function inkvecOptions(settings: TraceSettings): string {
+  const cut = settings.style === "cut";
   return JSON.stringify({
     mode: settings.mode,
-    colors: settings.colors,
+    colors: cut ? 2 : settings.colors,
     precision: PRECISION[settings.detail - 1],
     min_area: settings.minArea,
-    no_background: settings.removeBackground,
-    monochrome: settings.monochrome,
+    no_background: cut || settings.removeBackground,
+    monochrome: cut || settings.monochrome,
     detect_strokes: settings.strokes,
   });
+}
+
+export interface Prepare {
+  threshold: number;
+  invert: boolean;
+  blur: number;
+}
+
+export function prepareFor(settings: TraceSettings): Prepare | undefined {
+  if (settings.style !== "cut") return undefined;
+  const { threshold, invert, blur } = settings;
+  return { threshold, invert, blur };
+}
+
+export function binarize(pixels: Uint8ClampedArray, prepare: Prepare) {
+  for (let i = 0; i < pixels.length; i += 4) {
+    const alpha = (pixels[i + 3] as number) / 255;
+    const luma =
+      0.299 * (pixels[i] as number) +
+      0.587 * (pixels[i + 1] as number) +
+      0.114 * (pixels[i + 2] as number);
+    const onWhite = 255 - (255 - luma) * alpha;
+    const ink = onWhite < prepare.threshold !== prepare.invert;
+    const value = ink ? 0 : 255;
+    pixels[i] = value;
+    pixels[i + 1] = value;
+    pixels[i + 2] = value;
+    pixels[i + 3] = 255;
+  }
 }
 
 export function load<T>(key: string, normalize: (raw: unknown) => T): T {

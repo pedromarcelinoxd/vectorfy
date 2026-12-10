@@ -272,8 +272,17 @@ main thead th {
 
 .preview img {
   display: block;
+  grid-area: 1 / 1;
   max-width: 100%;
   max-height: 22.5rem;
+}
+
+#vector-under {
+  opacity: 0.35;
+}
+
+#vector-under[hidden] {
+  display: none;
 }
 
 .actions {

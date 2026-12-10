@@ -10,6 +10,7 @@ import {
   normalizeTrace,
   type OutputSettings,
   PNG_SCALES,
+  prepareFor,
   save,
   type TraceSettings,
   UNITS,
@@ -18,6 +19,7 @@ import {
 import { type IconName, iconSvg } from "./ui/icons";
 
 const NODE_WARNING_THRESHOLD = 500;
+const CUT_LINE = "1E66FF";
 const TRACE_KEY = "vectorfy-trace";
 const OUTPUT_KEY = "vectorfy-output";
 
@@ -49,6 +51,13 @@ const T = PT
       failedItem: "falhou",
       nodes: (n: number) => `${n} nós`,
       traceTitle: "Vetorização",
+      style: "Estilo",
+      styles: { color: "Cores", cut: "Corte (preto e branco)" },
+      cutNote:
+        "Tudo que for mais escuro que o limiar vira contorno. As linhas aparecem em azul sobre a imagem.",
+      threshold: "Limiar",
+      invert: "Inverter (traçar o claro)",
+      blur: "Suavizar antes (px)",
       mode: "Motor",
       modes: { quality: "Qualidade", balanced: "Equilibrado", fast: "Rápido" },
       colors: "Cores no máximo",
@@ -109,6 +118,13 @@ const T = PT
       failedItem: "failed",
       nodes: (n: number) => `${n} nodes`,
       traceTitle: "Vectorizing",
+      style: "Style",
+      styles: { color: "Colors", cut: "Cut (black and white)" },
+      cutNote:
+        "Everything darker than the threshold becomes an outline. The lines show in blue over the image.",
+      threshold: "Threshold",
+      invert: "Invert (trace the light parts)",
+      blur: "Smooth first (px)",
       mode: "Engine",
       modes: { quality: "Quality", balanced: "Balanced", fast: "Fast" },
       colors: "Colors at most",
@@ -196,6 +212,7 @@ const MARKUP = `
       <div class="panel">
         <h2>${T.vector}</h2>
         <div class="preview">
+          <img id="vector-under" alt="" hidden />
           <img id="vector" alt="${T.altVector}" />
         </div>
       </div>
@@ -265,11 +282,28 @@ const MARKUP = `
       <details class="settings-group" open>
         <summary>${T.traceTitle}</summary>
         <div class="fields">
+          <label class="field" for="opt-style">
+            <span class="field-label">${T.style}</span>
+            <select id="opt-style">${(["color", "cut"] as const).map((s) => option(s, T.styles[s])).join("")}</select>
+          </label>
+          <p class="field-note" id="opt-cut-note">${T.cutNote}</p>
+          <label class="field range" for="opt-threshold" id="opt-threshold-field">
+            <span class="field-label">${T.threshold} <output id="opt-threshold-value" for="opt-threshold"></output></span>
+            <input id="opt-threshold" type="range" min="1" max="254" step="1" />
+          </label>
+          <label class="field range" for="opt-blur" id="opt-blur-field">
+            <span class="field-label">${T.blur} <output id="opt-blur-value" for="opt-blur"></output></span>
+            <input id="opt-blur" type="range" min="0" max="3" step="0.5" />
+          </label>
+          <label class="check" for="opt-invert" id="opt-invert-field">
+            <input id="opt-invert" type="checkbox" />
+            <span>${T.invert}</span>
+          </label>
           <label class="field" for="opt-mode">
             <span class="field-label">${T.mode}</span>
             <select id="opt-mode">${(["quality", "balanced", "fast"] as const).map((m) => option(m, T.modes[m])).join("")}</select>
           </label>
-          <label class="field range" for="opt-colors">
+          <label class="field range" for="opt-colors" id="opt-colors-field">
             <span class="field-label">${T.colors} <output id="opt-colors-value" for="opt-colors"></output></span>
             <input id="opt-colors" type="range" min="2" max="64" step="1" />
           </label>
@@ -281,11 +315,11 @@ const MARKUP = `
             <span class="field-label">${T.minArea} <output id="opt-min-area-value" for="opt-min-area"></output></span>
             <input id="opt-min-area" type="range" min="1" max="100" step="1" />
           </label>
-          <label class="check" for="opt-background">
+          <label class="check" for="opt-background" id="opt-background-field">
             <input id="opt-background" type="checkbox" />
             <span>${T.background}</span>
           </label>
-          <label class="check" for="opt-mono">
+          <label class="check" for="opt-mono" id="opt-mono-field">
             <input id="opt-mono" type="checkbox" />
             <span>${T.mono}</span>
           </label>
@@ -375,6 +409,24 @@ export function mountConverter(root: HTMLElement): void {
   const outPngField = element<HTMLElement>("out-png-field");
   const outNote = element<HTMLElement>("out-note");
 
+  const optStyle = element<HTMLSelectElement>("opt-style");
+  const optThreshold = element<HTMLInputElement>("opt-threshold");
+  const optThresholdValue = element<HTMLOutputElement>("opt-threshold-value");
+  const optBlur = element<HTMLInputElement>("opt-blur");
+  const optBlurValue = element<HTMLOutputElement>("opt-blur-value");
+  const optInvert = element<HTMLInputElement>("opt-invert");
+  const vectorUnder = element<HTMLImageElement>("vector-under");
+  const cutOnly = [
+    "opt-cut-note",
+    "opt-threshold-field",
+    "opt-blur-field",
+    "opt-invert-field",
+  ].map((id) => element<HTMLElement>(id));
+  const colorOnly = [
+    "opt-colors-field",
+    "opt-background-field",
+    "opt-mono-field",
+  ].map((id) => element<HTMLElement>(id));
   const optMode = element<HTMLSelectElement>("opt-mode");
   const optColors = element<HTMLInputElement>("opt-colors");
   const optColorsValue = element<HTMLOutputElement>("opt-colors-value");
@@ -411,6 +463,15 @@ export function mountConverter(root: HTMLElement): void {
   }
 
   function showTrace() {
+    const cut = trace.style === "cut";
+    optStyle.value = trace.style;
+    optThreshold.value = String(trace.threshold);
+    optThresholdValue.textContent = String(trace.threshold);
+    optBlur.value = String(trace.blur);
+    optBlurValue.textContent = String(trace.blur);
+    optInvert.checked = trace.invert;
+    for (const node of cutOnly) node.hidden = !cut;
+    for (const node of colorOnly) node.hidden = cut;
     optMode.value = trace.mode;
     optColors.value = String(trace.colors);
     optColorsValue.textContent = String(trace.colors);
@@ -524,11 +585,15 @@ export function mountConverter(root: HTMLElement): void {
       return;
     }
     let svg = entry.svg;
-    if (output.outline) {
+    const cut = trace.style === "cut";
+    if (output.outline || cut) {
       const { outlineSvg } = await import("./export");
       if (token !== previewToken) return;
-      svg = outlineSvg(entry.svg, output, true);
+      svg = outlineSvg(entry.svg, output, true, cut ? CUT_LINE : undefined);
     }
+    vectorUnder.hidden = !cut;
+    if (cut) vectorUnder.src = entry.originalUrl;
+    else vectorUnder.removeAttribute("src");
     if (entry.vectorUrl) URL.revokeObjectURL(entry.vectorUrl);
     const blob = new Blob([svg], { type: "image/svg+xml" });
     entry.vectorUrl = URL.createObjectURL(blob);
@@ -591,7 +656,11 @@ export function mountConverter(root: HTMLElement): void {
         setStatus(T.tracing(position, entries.length), "busy");
         renderQueue();
         try {
-          const traced = await traceImage(entry.file, inkvecOptions(trace));
+          const traced = await traceImage(
+            entry.file,
+            inkvecOptions(trace),
+            prepareFor(trace),
+          );
           if (run !== generation || !entries.includes(entry)) continue;
           entry.svg = traced.svg;
           entry.nodes = traced.nodes;
@@ -743,7 +812,25 @@ export function mountConverter(root: HTMLElement): void {
   optStrokes.addEventListener("change", () =>
     changeTrace({ strokes: optStrokes.checked }),
   );
-  optReset.addEventListener("click", () => changeTrace({ ...DEFAULT_TRACE }));
+  optReset.addEventListener("click", () =>
+    changeTrace({ ...DEFAULT_TRACE, style: trace.style }),
+  );
+  optStyle.addEventListener("change", () =>
+    changeTrace(
+      optStyle.value === "cut" && trace.mode === "quality"
+        ? { style: "cut", mode: "balanced" }
+        : { style: optStyle.value as TraceSettings["style"] },
+    ),
+  );
+  optThreshold.addEventListener("input", () =>
+    changeTrace({ threshold: Number(optThreshold.value) }, 400),
+  );
+  optBlur.addEventListener("input", () =>
+    changeTrace({ blur: Number(optBlur.value) }, 400),
+  );
+  optInvert.addEventListener("change", () =>
+    changeTrace({ invert: optInvert.checked }),
+  );
 
   clear.addEventListener("click", () => {
     for (const entry of [...entries]) removeEntry(entry);

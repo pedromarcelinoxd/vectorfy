@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  binarize,
   DEFAULT_OUTPUT,
   DEFAULT_TRACE,
   inkvecOptions,
@@ -8,6 +9,7 @@ import {
   normalizeTrace,
   outputSize,
   physicalScale,
+  prepareFor,
   save,
   sizeInMm,
 } from "./settings";
@@ -107,5 +109,43 @@ describe("physical size", () => {
     const inch = { ...mm, unit: "in" as const, width: 2 };
     expect(sizeInMm(inch, box).width).toBeCloseTo(50.8);
     expect(physicalScale(mm, { width: 0, height: 0 })).toBe(1);
+  });
+});
+
+describe("cut style", () => {
+  it("traces two colors in black and white without the background", () => {
+    const cut = normalizeTrace({
+      style: "cut",
+      colors: 40,
+      threshold: 300,
+      blur: 1.3,
+    });
+    expect(cut.threshold).toBe(254);
+    expect(cut.blur).toBe(1.5);
+    const options = JSON.parse(inkvecOptions(cut));
+    expect(options).toMatchObject({
+      colors: 2,
+      monochrome: true,
+      no_background: true,
+    });
+    expect(prepareFor(cut)).toEqual({
+      threshold: 254,
+      invert: false,
+      blur: 1.5,
+    });
+    expect(prepareFor(DEFAULT_TRACE)).toBeUndefined();
+  });
+
+  it("thresholds pixels over white and can invert", () => {
+    const pixels = new Uint8ClampedArray([
+      100, 100, 100, 255, 220, 220, 220, 255, 0, 0, 0, 40,
+    ]);
+    binarize(pixels, { threshold: 180, invert: false, blur: 0 });
+    expect(Array.from(pixels)).toEqual([
+      0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+    ]);
+    binarize(pixels, { threshold: 180, invert: true, blur: 0 });
+    expect(pixels[0]).toBe(255);
+    expect(pixels[4]).toBe(0);
   });
 });
