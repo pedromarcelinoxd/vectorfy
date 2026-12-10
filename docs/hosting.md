@@ -19,7 +19,7 @@ Where the project runs, what it costs, and how to move it without a rewrite. Ski
 
 ## Decision
 
-Vercel at `vectorfy.vercel.app` until a custom domain is bought. Reason: the build is static, the WASM needs the right content type and immutable caching, and the CSP is applied from `vercel.json`. Exit path: `dist/` is plain static files, so moving means re-creating the headers and rewrites on the new host. No second target is built in CI yet, so that path is untested.
+Vercel at `vectorfy-app.vercel.app` (the plain `vectorfy.vercel.app` belongs to another project) until a custom domain is bought. Reason: the build is static, the WASM needs the right content type and immutable caching, and the CSP is applied from `vercel.json`. Exit path: `dist/` is plain static files, so moving means re-creating the headers and rewrites on the new host. No second target is built in CI yet, so that path is untested.
 
 ## Platform caveats
 

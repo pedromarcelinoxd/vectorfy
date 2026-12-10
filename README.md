@@ -9,7 +9,7 @@ Vectorize PNG, JPG, WEBP, GIF, BMP and AVIF images entirely in your browser. No 
 
 Tracing runs in a Web Worker with [Inkvec](https://github.com/logolabs/inkvec) (Apache-2.0). Every export is written in the page.
 
-**Status:** v1.0.0, live at https://vectorfy.vercel.app.
+**Status:** v1.0.0, live at https://vectorfy-app.vercel.app.
 
 ## Credits
 
