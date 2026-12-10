@@ -616,15 +616,17 @@
   .hero-grid {
     grid-template-columns: repeat(12, 1fr);
     column-gap: var(--space-5);
-    align-items: center;
+    align-items: start;
   }
 
   .hero {
-    grid-column: 1 / span 6;
+    position: sticky;
+    top: var(--space-5);
+    grid-column: 1 / span 5;
   }
 
   #app {
-    grid-column: 7 / -1;
+    grid-column: 6 / -1;
   }
 
   .band-grid {

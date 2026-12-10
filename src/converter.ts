@@ -1,8 +1,25 @@
 import { cancelTrace, traceImage } from "./inkvec";
+import {
+  DEFAULT_TRACE,
+  FORMATS,
+  type Format,
+  inkvecOptions,
+  load,
+  MM_PER_UNIT,
+  normalizeOutput,
+  normalizeTrace,
+  type OutputSettings,
+  PNG_SCALES,
+  save,
+  type TraceSettings,
+  UNITS,
+  type Unit,
+} from "./settings";
 import { type IconName, iconSvg } from "./ui/icons";
 
 const NODE_WARNING_THRESHOLD = 500;
-const FORMAT_KEY = "vectorfy-format";
+const TRACE_KEY = "vectorfy-trace";
+const OUTPUT_KEY = "vectorfy-output";
 
 const SUPPORTED_TYPES = [
   "image/png",
@@ -18,54 +35,129 @@ const PT = document.documentElement.lang.toLowerCase().startsWith("pt");
 const T = PT
   ? {
       formats: "PNG, JPG, WEBP, GIF, BMP ou AVIF",
-      drop: "Solte aqui o logo (PNG, JPG, WEBP, GIF, BMP ou AVIF)",
-      hint: "ou clique para escolher o arquivo",
-      choose: "Escolher imagem",
-      privacy: "A imagem nunca sai desta aba.",
+      drop: "Solte aqui uma ou várias imagens (PNG, JPG, WEBP, GIF, BMP ou AVIF)",
+      hint: "ou clique para escolher os arquivos",
+      choose: "Escolher imagens",
+      privacy: "As imagens nunca saem desta aba.",
       original: "Original",
-      vector: "SVG",
+      vector: "Resultado",
+      files: "Arquivos",
+      remove: (n: string) => `Remover ${n}`,
+      clear: "Limpar lista",
+      waiting: "na fila",
+      tracingItem: "vetorizando…",
+      failedItem: "falhou",
+      nodes: (n: number) => `${n} nós`,
+      traceTitle: "Vetorização",
+      mode: "Motor",
+      modes: { quality: "Qualidade", balanced: "Equilibrado", fast: "Rápido" },
+      colors: "Cores no máximo",
+      detail: "Detalhe",
+      detailLow: "menos",
+      detailHigh: "mais",
+      minArea: "Ignorar manchas até (px²)",
+      background: "Remover o fundo",
+      mono: "Só preto e branco",
+      strokes: "Detectar linhas como traço",
+      reset: "Restaurar padrões",
+      outputTitle: "Tamanho e corte",
+      unit: "Unidade",
+      units: { px: "pixels", mm: "milímetros", in: "polegadas" },
+      width: "Largura",
+      height: (h: string) => `Altura: ${h}`,
+      outline: "Só contorno, para corte e gravação",
+      dxfMode: "Entidades do DXF",
+      dxfModes: {
+        primitives: "Círculos, arcos e linhas",
+        polylines: "Polilinhas fechadas",
+      },
+      pngScale: "Escala do PNG",
+      pngDpi: "PNG a 300 dpi no tamanho escolhido",
+      epsNote:
+        "EPS não tem transparência: cores translúcidas viram a cor sobre branco.",
       format: "Formato do arquivo",
       download: (f: string) => `Baixar ${f}`,
-      dxfFailed: (m: string) => `Não consegui gerar o DXF (${m}).`,
+      downloadAll: (n: number) => `Baixar os ${n} em .zip`,
+      exportFailed: (m: string) => `Não consegui gerar o arquivo (${m}).`,
       reading: "Lendo a imagem…",
-      tracing: "Vetorizando…",
-      unsupported: (f: string) =>
-        `Esse tipo de arquivo não é aceito. Escolha ${f}.`,
+      tracing: (i: number, n: number) =>
+        n > 1 ? `Vetorizando ${i} de ${n}…` : "Vetorizando…",
+      unsupported: (name: string, f: string) =>
+        `${name}: esse tipo de arquivo não é aceito. Escolha ${f}.`,
       failed: (m: string, f: string) =>
         `Não consegui abrir essa imagem (${m}). Escolha um arquivo ${f} que o seu navegador consiga ler.`,
       heavy: (n: number) =>
-        `Esse resultado tem ${n} nós, então pode ser difícil de editar. Tente um logo mais simples ou uma imagem de origem mais limpa.`,
+        `Esse resultado tem ${n} nós, então pode ser difícil de editar. Reduza as cores ou o detalhe, ou use uma imagem de origem mais limpa.`,
       details: (n: number, size: string, s: string) =>
         `${n} nós · ${size} · ${s} s`,
       alt: "Original",
-      altVector: "SVG vetorizado",
+      altVector: "Resultado vetorizado",
     }
   : {
       formats: "PNG, JPG, WEBP, GIF, BMP or AVIF",
-      drop: "Drop a PNG, JPG, WEBP, GIF, BMP or AVIF image here",
-      hint: "or click to choose a file",
-      choose: "Choose an image",
-      privacy: "Your image never leaves this tab.",
+      drop: "Drop one or more PNG, JPG, WEBP, GIF, BMP or AVIF images here",
+      hint: "or click to choose files",
+      choose: "Choose images",
+      privacy: "Your images never leave this tab.",
       original: "Original",
-      vector: "SVG",
+      vector: "Result",
+      files: "Files",
+      remove: (n: string) => `Remove ${n}`,
+      clear: "Clear list",
+      waiting: "queued",
+      tracingItem: "vectorizing…",
+      failedItem: "failed",
+      nodes: (n: number) => `${n} nodes`,
+      traceTitle: "Vectorizing",
+      mode: "Engine",
+      modes: { quality: "Quality", balanced: "Balanced", fast: "Fast" },
+      colors: "Colors at most",
+      detail: "Detail",
+      detailLow: "less",
+      detailHigh: "more",
+      minArea: "Ignore specks up to (px²)",
+      background: "Remove the background",
+      mono: "Black and white only",
+      strokes: "Detect lines as strokes",
+      reset: "Restore defaults",
+      outputTitle: "Size and cutting",
+      unit: "Unit",
+      units: { px: "pixels", mm: "millimeters", in: "inches" },
+      width: "Width",
+      height: (h: string) => `Height: ${h}`,
+      outline: "Outline only, for cutting and engraving",
+      dxfMode: "DXF entities",
+      dxfModes: {
+        primitives: "Circles, arcs and lines",
+        polylines: "Closed polylines",
+      },
+      pngScale: "PNG scale",
+      pngDpi: "PNG at 300 dpi at the chosen size",
+      epsNote:
+        "EPS has no transparency: see-through colors become the color over white.",
       format: "File format",
       download: (f: string) => `Download ${f}`,
-      dxfFailed: (m: string) => `Could not create the DXF (${m}).`,
+      downloadAll: (n: number) => `Download all ${n} as .zip`,
+      exportFailed: (m: string) => `Could not create the file (${m}).`,
       reading: "Reading image…",
-      tracing: "Vectorizing…",
-      unsupported: (f: string) =>
-        `That file type is not supported. Choose ${f}.`,
+      tracing: (i: number, n: number) =>
+        n > 1 ? `Vectorizing ${i} of ${n}…` : "Vectorizing…",
+      unsupported: (name: string, f: string) =>
+        `${name}: that file type is not supported. Choose ${f}.`,
       failed: (m: string, f: string) =>
         `Could not read this image (${m}). Choose a ${f} file your browser can decode.`,
       heavy: (n: number) =>
-        `This result has ${n} nodes, so it may be hard to edit. Try a simpler logo or a cleaner source image.`,
+        `This result has ${n} nodes, so it may be hard to edit. Lower the colors or the detail, or use a cleaner source image.`,
       details: (n: number, size: string, s: string) =>
         `${n} nodes · ${size} · ${s} s`,
       alt: "Original",
-      altVector: "Vectorized SVG",
+      altVector: "Vectorized result",
     };
 
-const FORMATS = T.formats;
+const FORMAT_SET = T.formats;
+
+const option = (value: string, label: string) =>
+  `<option value="${value}">${label}</option>`;
 
 const MARKUP = `
   <button class="dropzone" id="dropzone" type="button">
@@ -80,6 +172,7 @@ const MARKUP = `
   <input
     id="file"
     type="file"
+    multiple
     accept="${SUPPORTED_TYPES.join(",")}"
     aria-label="${T.choose}"
     class="visually-hidden"
@@ -108,15 +201,29 @@ const MARKUP = `
       </div>
     </div>
 
+    <div class="queue-wrap" id="queue-wrap" hidden>
+      <div class="queue-head">
+        <h2 id="queue-title">${T.files}</h2>
+        <button class="link-button" id="clear" type="button">${T.clear}</button>
+      </div>
+      <ul class="queue" id="queue" aria-labelledby="queue-title"></ul>
+    </div>
+
     <div class="actions">
-      <fieldset class="format">
+      <fieldset class="format" id="format">
         <legend class="visually-hidden">${T.format}</legend>
-        <label><input type="radio" name="format" id="format-svg" value="svg" checked /><span>SVG</span></label>
-        <label><input type="radio" name="format" id="format-dxf" value="dxf" /><span>DXF</span></label>
+        ${FORMATS.map(
+          (f) =>
+            `<label><input type="radio" name="format" id="format-${f}" value="${f}" /><span>${f.toUpperCase()}</span></label>`,
+        ).join("")}
       </fieldset>
       <button class="download" id="download" type="button" disabled>
         <span class="download-icon" data-icon="download" aria-hidden="true"></span>
         <span id="download-label">${T.download("SVG")}</span>
+      </button>
+      <button class="download download-all" id="download-all" type="button" hidden>
+        <span class="download-icon" data-icon="download" aria-hidden="true"></span>
+        <span id="download-all-label"></span>
       </button>
       <p class="details" id="details"></p>
     </div>
@@ -125,17 +232,108 @@ const MARKUP = `
       <span class="warning-icon" data-icon="warning" aria-hidden="true"></span>
       <span id="complexity-text"></span>
     </p>
+
+    <div class="settings">
+      <details class="settings-group" open>
+        <summary>${T.outputTitle}</summary>
+        <div class="fields">
+          <label class="field" for="out-unit">
+            <span class="field-label">${T.unit}</span>
+            <select id="out-unit">${UNITS.map((u) => option(u, T.units[u])).join("")}</select>
+          </label>
+          <label class="field" for="out-width" id="out-width-field">
+            <span class="field-label">${T.width}</span>
+            <input id="out-width" type="number" inputmode="decimal" min="0.01" step="any" />
+          </label>
+          <p class="field-note" id="out-height"></p>
+          <label class="check" for="out-outline">
+            <input id="out-outline" type="checkbox" />
+            <span>${T.outline}</span>
+          </label>
+          <label class="field" for="out-dxf" id="out-dxf-field">
+            <span class="field-label">${T.dxfMode}</span>
+            <select id="out-dxf">${(["primitives", "polylines"] as const).map((m) => option(m, T.dxfModes[m])).join("")}</select>
+          </label>
+          <label class="field" for="out-png" id="out-png-field">
+            <span class="field-label">${T.pngScale}</span>
+            <select id="out-png">${PNG_SCALES.map((s) => option(String(s), `${s}×`)).join("")}</select>
+          </label>
+          <p class="field-note" id="out-note"></p>
+        </div>
+      </details>
+
+      <details class="settings-group" open>
+        <summary>${T.traceTitle}</summary>
+        <div class="fields">
+          <label class="field" for="opt-mode">
+            <span class="field-label">${T.mode}</span>
+            <select id="opt-mode">${(["quality", "balanced", "fast"] as const).map((m) => option(m, T.modes[m])).join("")}</select>
+          </label>
+          <label class="field range" for="opt-colors">
+            <span class="field-label">${T.colors} <output id="opt-colors-value" for="opt-colors"></output></span>
+            <input id="opt-colors" type="range" min="2" max="64" step="1" />
+          </label>
+          <label class="field range" for="opt-detail">
+            <span class="field-label">${T.detail} <output id="opt-detail-value" for="opt-detail"></output></span>
+            <input id="opt-detail" type="range" min="1" max="5" step="1" />
+          </label>
+          <label class="field range" for="opt-min-area">
+            <span class="field-label">${T.minArea} <output id="opt-min-area-value" for="opt-min-area"></output></span>
+            <input id="opt-min-area" type="range" min="1" max="100" step="1" />
+          </label>
+          <label class="check" for="opt-background">
+            <input id="opt-background" type="checkbox" />
+            <span>${T.background}</span>
+          </label>
+          <label class="check" for="opt-mono">
+            <input id="opt-mono" type="checkbox" />
+            <span>${T.mono}</span>
+          </label>
+          <label class="check" for="opt-strokes">
+            <input id="opt-strokes" type="checkbox" />
+            <span>${T.strokes}</span>
+          </label>
+          <button class="link-button" id="opt-reset" type="button">${T.reset}</button>
+        </div>
+      </details>
+    </div>
   </section>
 `;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} kB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatLength(value: number, unit: Unit): string {
+  const digits = unit === "mm" ? 1 : unit === "in" ? 2 : 0;
+  return `${value.toFixed(digits)} ${unit}`;
+}
+
+function viewBoxSize(svg: string): { width: number; height: number } {
+  const match = /viewBox="([^"]+)"/.exec(svg);
+  const parts = (match?.[1] ?? "").split(/[\s,]+/).map(Number);
+  return { width: parts[2] || 0, height: parts[3] || 0 };
+}
+
+type Status = "waiting" | "tracing" | "done" | "error";
+
+interface Entry {
+  id: number;
+  file: File;
+  name: string;
+  status: Status;
+  originalUrl: string;
+  vectorUrl?: string;
+  svg?: string;
+  nodes?: number;
+  seconds?: number;
+  error?: string;
 }
 
 export function mountConverter(root: HTMLElement): void {
   root.innerHTML = MARKUP;
-
   for (const placeholder of root.querySelectorAll<HTMLElement>("[data-icon]")) {
     placeholder.append(iconSvg(placeholder.dataset.icon as IconName));
   }
@@ -155,35 +353,48 @@ export function mountConverter(root: HTMLElement): void {
   const result = element<HTMLElement>("result");
   const original = element<HTMLImageElement>("original");
   const vector = element<HTMLImageElement>("vector");
+  const queueWrap = element<HTMLElement>("queue-wrap");
+  const queue = element<HTMLUListElement>("queue");
+  const clear = element<HTMLButtonElement>("clear");
   const download = element<HTMLButtonElement>("download");
   const downloadLabel = element<HTMLElement>("download-label");
-  const formatSvg = element<HTMLInputElement>("format-svg");
-  const formatDxf = element<HTMLInputElement>("format-dxf");
+  const downloadAll = element<HTMLButtonElement>("download-all");
+  const downloadAllLabel = element<HTMLElement>("download-all-label");
   const details = element<HTMLParagraphElement>("details");
   const warning = element<HTMLParagraphElement>("complexity");
   const complexityText = element<HTMLElement>("complexity-text");
 
-  let originalUrl: string | undefined;
-  let vectorUrl: string | undefined;
-  let vectorSvg: string | undefined;
-  let baseName: string | undefined;
-  let run = 0;
+  const outUnit = element<HTMLSelectElement>("out-unit");
+  const outWidth = element<HTMLInputElement>("out-width");
+  const outWidthField = element<HTMLElement>("out-width-field");
+  const outHeight = element<HTMLElement>("out-height");
+  const outOutline = element<HTMLInputElement>("out-outline");
+  const outDxf = element<HTMLSelectElement>("out-dxf");
+  const outDxfField = element<HTMLElement>("out-dxf-field");
+  const outPng = element<HTMLSelectElement>("out-png");
+  const outPngField = element<HTMLElement>("out-png-field");
+  const outNote = element<HTMLElement>("out-note");
 
-  try {
-    if (localStorage.getItem(FORMAT_KEY) === "dxf") formatDxf.checked = true;
-  } catch {}
+  const optMode = element<HTMLSelectElement>("opt-mode");
+  const optColors = element<HTMLInputElement>("opt-colors");
+  const optColorsValue = element<HTMLOutputElement>("opt-colors-value");
+  const optDetail = element<HTMLInputElement>("opt-detail");
+  const optDetailValue = element<HTMLOutputElement>("opt-detail-value");
+  const optMinArea = element<HTMLInputElement>("opt-min-area");
+  const optMinAreaValue = element<HTMLOutputElement>("opt-min-area-value");
+  const optBackground = element<HTMLInputElement>("opt-background");
+  const optMono = element<HTMLInputElement>("opt-mono");
+  const optStrokes = element<HTMLInputElement>("opt-strokes");
+  const optReset = element<HTMLButtonElement>("opt-reset");
 
-  function format(): "svg" | "dxf" {
-    return formatDxf.checked ? "dxf" : "svg";
-  }
-
-  function updateLabel() {
-    const extension = format();
-    downloadLabel.textContent = T.download(
-      baseName ? `${baseName}.${extension}` : extension.toUpperCase(),
-    );
-  }
-  updateLabel();
+  let trace = load(TRACE_KEY, normalizeTrace);
+  let output = load(OUTPUT_KEY, normalizeOutput);
+  const entries: Entry[] = [];
+  let selected: Entry | undefined;
+  let nextId = 0;
+  let generation = 0;
+  let pumping = false;
+  let previewToken = 0;
 
   function setStatus(
     message: string,
@@ -195,118 +406,384 @@ export function mountConverter(root: HTMLElement): void {
     status.hidden = message === "";
   }
 
-  function resetResult() {
-    result.hidden = true;
-    warning.hidden = true;
-    download.disabled = true;
-    baseName = undefined;
-    vectorSvg = undefined;
-    updateLabel();
-    details.textContent = "";
-    original.removeAttribute("src");
-    vector.removeAttribute("src");
-    if (originalUrl) URL.revokeObjectURL(originalUrl);
-    if (vectorUrl) URL.revokeObjectURL(vectorUrl);
-    originalUrl = undefined;
-    vectorUrl = undefined;
+  function baseName(entry: Entry) {
+    return entry.name.replace(/\.[^.]+$/, "") || "logo";
   }
 
-  async function convert(file: File) {
-    const current = ++run;
-    cancelTrace();
-    resetResult();
+  function showTrace() {
+    optMode.value = trace.mode;
+    optColors.value = String(trace.colors);
+    optColorsValue.textContent = String(trace.colors);
+    optDetail.value = String(trace.detail);
+    optDetailValue.textContent = `${trace.detail}/5`;
+    optMinArea.value = String(Math.round(trace.minArea));
+    optMinAreaValue.textContent = String(Math.round(trace.minArea));
+    optBackground.checked = trace.removeBackground;
+    optMono.checked = trace.monochrome;
+    optStrokes.checked = trace.strokes;
+    const quality = trace.mode === "quality";
+    optDetail.disabled = !quality;
+    optStrokes.disabled = !quality;
+  }
 
-    if (file.type && !SUPPORTED_TYPES.includes(file.type)) {
-      setStatus(T.unsupported(FORMATS), "error");
+  function showOutput() {
+    const radio = root.querySelector<HTMLInputElement>(
+      `#format-${output.format}`,
+    );
+    if (radio) radio.checked = true;
+    outUnit.value = output.unit;
+    const physical = output.unit !== "px";
+    outWidthField.hidden = !physical;
+    if (document.activeElement !== outWidth) {
+      outWidth.value = String(Math.round(output.width * 1000) / 1000);
+    }
+    outOutline.checked = output.outline;
+    outDxf.value = output.dxfMode;
+    outDxfField.hidden = output.format !== "dxf";
+    outPng.value = String(output.pngScale);
+    outPngField.hidden = output.format !== "png" || physical;
+    outNote.textContent =
+      output.format === "png" && physical
+        ? T.pngDpi
+        : output.format === "eps"
+          ? T.epsNote
+          : "";
+    outNote.hidden = outNote.textContent === "";
+
+    const box = selected?.svg ? viewBoxSize(selected.svg) : undefined;
+    if (physical && box && box.width > 0) {
+      outHeight.textContent = T.height(
+        formatLength((output.width * box.height) / box.width, output.unit),
+      );
+      outHeight.hidden = false;
+    } else {
+      outHeight.hidden = true;
+    }
+    updateButtons();
+  }
+
+  function updateButtons() {
+    const ext = output.format;
+    downloadLabel.textContent = T.download(
+      selected?.svg ? `${baseName(selected)}.${ext}` : ext.toUpperCase(),
+    );
+    download.disabled = !selected?.svg;
+    const ready = entries.filter((e) => e.svg).length;
+    downloadAll.hidden = entries.length < 2;
+    downloadAll.disabled = ready === 0;
+    downloadAllLabel.textContent = T.downloadAll(ready);
+  }
+
+  function renderQueue() {
+    queueWrap.hidden = entries.length < 2;
+    queue.replaceChildren(
+      ...entries.map((entry) => {
+        const item = document.createElement("li");
+        item.className = "queue-item";
+        const pick = document.createElement("button");
+        pick.type = "button";
+        pick.className = "queue-pick";
+        pick.setAttribute("aria-pressed", String(entry === selected));
+        const name = document.createElement("span");
+        name.className = "queue-name";
+        name.textContent = entry.name;
+        const state = document.createElement("span");
+        state.className = "queue-state";
+        state.dataset.status = entry.status;
+        state.textContent =
+          entry.status === "waiting"
+            ? T.waiting
+            : entry.status === "tracing"
+              ? T.tracingItem
+              : entry.status === "error"
+                ? T.failedItem
+                : T.nodes(entry.nodes ?? 0);
+        pick.append(name, state);
+        pick.addEventListener("click", () => select(entry));
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "queue-remove";
+        remove.setAttribute("aria-label", T.remove(entry.name));
+        remove.textContent = "×";
+        remove.addEventListener("click", () => removeEntry(entry));
+        item.append(pick, remove);
+        return item;
+      }),
+    );
+  }
+
+  async function refreshPreview() {
+    const entry = selected;
+    const token = ++previewToken;
+    if (!entry) return;
+    original.src = entry.originalUrl;
+    if (!entry.svg) {
+      vector.removeAttribute("src");
+      details.textContent = "";
+      warning.hidden = true;
       return;
     }
+    let svg = entry.svg;
+    if (output.outline) {
+      const { outlineSvg } = await import("./export");
+      if (token !== previewToken) return;
+      svg = outlineSvg(entry.svg, output);
+    }
+    if (entry.vectorUrl) URL.revokeObjectURL(entry.vectorUrl);
+    const blob = new Blob([svg], { type: "image/svg+xml" });
+    entry.vectorUrl = URL.createObjectURL(blob);
+    vector.src = entry.vectorUrl;
+    const meta = T.details(
+      entry.nodes ?? 0,
+      formatBytes(new Blob([entry.svg]).size),
+      (entry.seconds ?? 0).toFixed(1),
+    );
+    details.textContent = meta;
+    const nodes = entry.nodes ?? 0;
+    warning.hidden = nodes <= NODE_WARNING_THRESHOLD;
+    complexityText.textContent =
+      nodes > NODE_WARNING_THRESHOLD ? T.heavy(nodes) : "";
+    announce.textContent = `${T.altVector}: ${meta}`;
+  }
 
-    setStatus(T.reading, "busy");
-    originalUrl = URL.createObjectURL(file);
-    original.src = originalUrl;
+  function select(entry: Entry | undefined) {
+    selected = entry;
+    renderQueue();
+    showOutput();
+    void refreshPreview();
+  }
 
-    try {
-      setStatus(T.tracing, "busy");
-      const trace = await traceImage(file);
-      if (current !== run) return;
-
-      const blob = new Blob([trace.svg], { type: "image/svg+xml" });
-      vectorUrl = URL.createObjectURL(blob);
-      vector.src = vectorUrl;
-
-      baseName = file.name.replace(/\.[^.]+$/, "") || "logo";
-      vectorSvg = trace.svg;
-      download.disabled = false;
-      updateLabel();
-
-      const meta = T.details(
-        trace.nodes,
-        formatBytes(blob.size),
-        (trace.milliseconds / 1000).toFixed(1),
-      );
-      details.textContent = meta;
-
-      if (trace.nodes > NODE_WARNING_THRESHOLD) {
-        complexityText.textContent = T.heavy(trace.nodes);
-        warning.hidden = false;
-      }
-
-      result.hidden = false;
-      setStatus("");
-      announce.textContent = `${T.altVector}: ${meta}`;
-    } catch (error) {
-      if (current !== run) return;
-      const message = error instanceof Error ? error.message : String(error);
-      setStatus(T.failed(message, FORMATS), "error");
+  function removeEntry(entry: Entry) {
+    const index = entries.indexOf(entry);
+    if (index < 0) return;
+    entries.splice(index, 1);
+    URL.revokeObjectURL(entry.originalUrl);
+    if (entry.vectorUrl) URL.revokeObjectURL(entry.vectorUrl);
+    if (entry.status === "tracing") {
+      generation++;
+      cancelTrace();
+    }
+    if (entries.length === 0) {
+      selected = undefined;
       result.hidden = true;
+      setStatus("");
+      updateButtons();
+      return;
+    }
+    if (selected === entry) {
+      select(entries[Math.min(index, entries.length - 1)]);
+    } else {
+      renderQueue();
+      updateButtons();
     }
   }
 
-  function onFile(file: File | undefined) {
-    if (!file) return;
-    void convert(file);
+  async function pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      for (;;) {
+        const entry = entries.find((e) => e.status === "waiting");
+        if (!entry) break;
+        const run = generation;
+        entry.status = "tracing";
+        const position = entries.indexOf(entry) + 1;
+        setStatus(T.tracing(position, entries.length), "busy");
+        renderQueue();
+        try {
+          const traced = await traceImage(entry.file, inkvecOptions(trace));
+          if (run !== generation || !entries.includes(entry)) continue;
+          entry.svg = traced.svg;
+          entry.nodes = traced.nodes;
+          entry.seconds = traced.milliseconds / 1000;
+          entry.status = "done";
+          entry.error = undefined;
+        } catch (error) {
+          if (run !== generation || !entries.includes(entry)) continue;
+          entry.status = "error";
+          entry.error = error instanceof Error ? error.message : String(error);
+        }
+        renderQueue();
+        if (entry === selected) {
+          showOutput();
+          void refreshPreview();
+        } else {
+          updateButtons();
+        }
+      }
+    } finally {
+      pumping = false;
+    }
+    const failed = entries.find((e) => e.status === "error");
+    setStatus(
+      failed ? T.failed(failed.error ?? "", FORMAT_SET) : "",
+      failed ? "error" : "idle",
+    );
   }
 
-  dropzone.addEventListener("click", () => input.click());
+  function addFiles(files: File[]) {
+    const accepted: Entry[] = [];
+    const rejected: string[] = [];
+    for (const file of files) {
+      if (file.type && !SUPPORTED_TYPES.includes(file.type)) {
+        rejected.push(file.name);
+        continue;
+      }
+      accepted.push({
+        id: ++nextId,
+        file,
+        name: file.name || "image",
+        status: "waiting",
+        originalUrl: URL.createObjectURL(file),
+      });
+    }
+    if (rejected.length > 0 && accepted.length === 0) {
+      setStatus(T.unsupported(rejected.join(", "), FORMAT_SET), "error");
+      return;
+    }
+    if (accepted.length === 0) return;
+    entries.push(...accepted);
+    result.hidden = false;
+    setStatus(T.reading, "busy");
+    select(accepted[0]);
+    void pump().then(() => {
+      if (rejected.length > 0) {
+        setStatus(T.unsupported(rejected.join(", "), FORMAT_SET), "error");
+      }
+    });
+  }
 
-  function save(url: string, name: string) {
+  function retraceAll() {
+    save(TRACE_KEY, trace);
+    showTrace();
+    if (entries.length === 0) return;
+    generation++;
+    cancelTrace();
+    for (const entry of entries) entry.status = "waiting";
+    renderQueue();
+    void pump();
+  }
+
+  let traceTimer: ReturnType<typeof setTimeout> | undefined;
+  function changeTrace(patch: Partial<TraceSettings>, delay = 0) {
+    trace = normalizeTrace({ ...trace, ...patch });
+    showTrace();
+    clearTimeout(traceTimer);
+    traceTimer = setTimeout(retraceAll, delay);
+  }
+
+  function changeOutput(patch: Partial<OutputSettings>) {
+    const outlineBefore = output.outline;
+    output = normalizeOutput({ ...output, ...patch });
+    save(OUTPUT_KEY, output);
+    showOutput();
+    if (output.outline !== outlineBefore) void refreshPreview();
+  }
+
+  function saveBlob(blob: Blob, name: string) {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = name;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
-  for (const radio of [formatSvg, formatDxf]) {
-    radio.addEventListener("change", () => {
-      updateLabel();
-      try {
-        localStorage.setItem(FORMAT_KEY, format());
-      } catch {}
-    });
+  for (const f of FORMATS) {
+    element<HTMLInputElement>(`format-${f}`).addEventListener("change", () =>
+      changeOutput({ format: f as Format }),
+    );
   }
+
+  outUnit.addEventListener("change", () => {
+    const unit = outUnit.value as Unit;
+    const box = selected?.svg ? viewBoxSize(selected.svg) : undefined;
+    const fromWidth =
+      output.unit === "px"
+        ? (box?.width ?? output.width) * MM_PER_UNIT.px
+        : output.width * MM_PER_UNIT[output.unit];
+    changeOutput({
+      unit,
+      width: unit === "px" ? output.width : fromWidth / MM_PER_UNIT[unit],
+    });
+  });
+  outWidth.addEventListener("change", () => {
+    const width = Number.parseFloat(outWidth.value.replace(",", "."));
+    if (Number.isFinite(width) && width > 0) changeOutput({ width });
+    else showOutput();
+  });
+  outOutline.addEventListener("change", () =>
+    changeOutput({ outline: outOutline.checked }),
+  );
+  outDxf.addEventListener("change", () =>
+    changeOutput({ dxfMode: outDxf.value as OutputSettings["dxfMode"] }),
+  );
+  outPng.addEventListener("change", () =>
+    changeOutput({ pngScale: Number(outPng.value) }),
+  );
+
+  optMode.addEventListener("change", () =>
+    changeTrace({ mode: optMode.value as TraceSettings["mode"] }),
+  );
+  optColors.addEventListener("input", () =>
+    changeTrace({ colors: Number(optColors.value) }, 400),
+  );
+  optDetail.addEventListener("input", () =>
+    changeTrace({ detail: Number(optDetail.value) }, 400),
+  );
+  optMinArea.addEventListener("input", () =>
+    changeTrace({ minArea: Number(optMinArea.value) }, 400),
+  );
+  optBackground.addEventListener("change", () =>
+    changeTrace({ removeBackground: optBackground.checked }),
+  );
+  optMono.addEventListener("change", () =>
+    changeTrace({ monochrome: optMono.checked }),
+  );
+  optStrokes.addEventListener("change", () =>
+    changeTrace({ strokes: optStrokes.checked }),
+  );
+  optReset.addEventListener("click", () => changeTrace({ ...DEFAULT_TRACE }));
+
+  clear.addEventListener("click", () => {
+    for (const entry of [...entries]) removeEntry(entry);
+  });
 
   download.addEventListener("click", async () => {
-    const svg = vectorSvg;
-    if (!svg || !vectorUrl) return;
-    if (format() === "svg") {
-      save(vectorUrl, `${baseName}.svg`);
-      return;
-    }
-    const name = `${baseName}.dxf`;
+    const entry = selected;
+    if (!entry?.svg) return;
+    const settings = { ...output };
     try {
-      const { svgToDxf } = await import("./svg-to-dxf");
-      if (svg !== vectorSvg) return;
-      const url = URL.createObjectURL(
-        new Blob([svgToDxf(svg)], { type: "application/dxf" }),
-      );
-      save(url, name);
-      setTimeout(() => URL.revokeObjectURL(url), 0);
+      const { render } = await import("./export");
+      const blob = await render(entry.svg, settings);
+      saveBlob(blob, `${baseName(entry)}.${settings.format}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setStatus(T.dxfFailed(message), "error");
+      setStatus(T.exportFailed(message), "error");
     }
   });
 
+  downloadAll.addEventListener("click", async () => {
+    const ready = entries.filter((e) => e.svg);
+    if (ready.length === 0) return;
+    const settings = { ...output };
+    try {
+      const { render, zip } = await import("./export");
+      const files = [];
+      for (const entry of ready) {
+        files.push({
+          name: `${baseName(entry)}.${settings.format}`,
+          blob: await render(entry.svg as string, settings),
+        });
+      }
+      saveBlob(await zip(files), `vectorfy-${settings.format}.zip`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setStatus(T.exportFailed(message), "error");
+    }
+  });
+
+  dropzone.addEventListener("click", () => input.click());
   dropzone.addEventListener("dragover", (event) => {
     event.preventDefault();
     dropzone.classList.add("is-over");
@@ -318,19 +795,22 @@ export function mountConverter(root: HTMLElement): void {
   window.addEventListener("drop", (event) => {
     event.preventDefault();
     dropzone.classList.remove("is-over");
-    onFile(event.dataTransfer?.files[0]);
+    addFiles(Array.from(event.dataTransfer?.files ?? []));
   });
   window.addEventListener("paste", (event) => {
-    const item = Array.from(event.clipboardData?.items ?? []).find((entry) =>
-      entry.type.startsWith("image/"),
-    );
-    const file = item?.getAsFile();
-    if (!file) return;
+    const files = Array.from(event.clipboardData?.items ?? [])
+      .filter((entry) => entry.type.startsWith("image/"))
+      .map((entry) => entry.getAsFile())
+      .filter((file): file is File => file !== null);
+    if (files.length === 0) return;
     event.preventDefault();
-    onFile(file);
+    addFiles(files);
   });
   input.addEventListener("change", () => {
-    onFile(input.files?.[0]);
+    addFiles(Array.from(input.files ?? []));
     input.value = "";
   });
+
+  showTrace();
+  showOutput();
 }

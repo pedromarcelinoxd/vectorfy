@@ -9,6 +9,7 @@ interface TraceRequest {
   pixels: ArrayBuffer;
   width: number;
   height: number;
+  options: string;
 }
 
 type TraceResponse =
@@ -73,7 +74,10 @@ export function cancelTrace() {
   failAll("Cancelled");
 }
 
-export async function traceImage(file: File): Promise<TraceResult> {
+export async function traceImage(
+  file: Blob,
+  options: string,
+): Promise<TraceResult> {
   const bitmap = await createImageBitmap(file);
   try {
     const scale = Math.min(
@@ -99,7 +103,13 @@ export async function traceImage(file: File): Promise<TraceResult> {
       pending.set(id, { resolve, reject });
       try {
         target.postMessage(
-          { id, pixels: pixels.buffer, width, height } satisfies TraceRequest,
+          {
+            id,
+            pixels: pixels.buffer,
+            width,
+            height,
+            options,
+          } satisfies TraceRequest,
           [pixels.buffer],
         );
       } catch (error) {

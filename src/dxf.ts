@@ -1,4 +1,7 @@
 import svgpath from "svgpath";
+import { type Box, parseColor } from "./scene";
+
+export type { Box };
 
 export interface Point {
   x: number;
@@ -14,13 +17,6 @@ export interface Shape {
   d: string;
   transform: string;
   color: string;
-}
-
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 export interface Circle {
@@ -481,43 +477,6 @@ export function primitives(
   });
 }
 
-export function rectPath(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  rx = 0,
-  ry = rx,
-): string {
-  const cx = Math.min(Math.max(rx, 0), width / 2);
-  const cy = Math.min(Math.max(ry, 0), height / 2);
-  if (cx === 0 || cy === 0) {
-    return `M${x},${y}H${x + width}V${y + height}H${x}Z`;
-  }
-  const arc = (dx: number, dy: number) => `A${cx},${cy} 0 0 1 ${dx},${dy}`;
-  return [
-    `M${x + cx},${y}`,
-    `H${x + width - cx}`,
-    arc(x + width, y + cy),
-    `V${y + height - cy}`,
-    arc(x + width - cx, y + height),
-    `H${x + cx}`,
-    arc(x, y + height - cy),
-    `V${y + cy}`,
-    arc(x + cx, y),
-    "Z",
-  ].join("");
-}
-
-export function ellipsePath(
-  cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-): string {
-  return `M${cx - rx},${cy}A${rx},${ry} 0 1 0 ${cx + rx},${cy}A${rx},${ry} 0 1 0 ${cx - rx},${cy}Z`;
-}
-
 const BASIC_COLORS: [number, number, number, number][] = [
   [1, 255, 0, 0],
   [2, 255, 255, 0],
@@ -530,16 +489,6 @@ const BASIC_COLORS: [number, number, number, number][] = [
   [8, 128, 128, 128],
   [9, 192, 192, 192],
 ];
-
-export function parseHex(color: string): string | undefined {
-  const value = color.trim().toLowerCase();
-  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(value);
-  if (short) {
-    return `${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toUpperCase();
-  }
-  const long = /^#([0-9a-f]{6})$/.exec(value);
-  return long?.[1]?.toUpperCase();
-}
 
 export function nearestAci(hex: string): number {
   const r = Number.parseInt(hex.slice(0, 2), 16);
@@ -558,7 +507,7 @@ export function nearestAci(hex: string): number {
 }
 
 function layerFor(color: string): { name: string; aci: number } {
-  const hex = parseHex(color);
+  const hex = parseColor(color);
   if (!hex) return { name: "0", aci: 7 };
   return { name: `COLOR_${hex}`, aci: nearestAci(hex) };
 }
@@ -568,13 +517,23 @@ function number(value: number): string {
   return Object.is(rounded, -0) ? "0" : String(rounded);
 }
 
-export function writeDxf(shapes: Shape[], box: Box, tolerance = 0.05): string {
+export interface DxfOptions {
+  tolerance?: number;
+  scale?: number;
+  mode?: "primitives" | "polylines";
+}
+
+export function writeDxf(
+  shapes: Shape[],
+  box: Box,
+  { tolerance = 0.05, scale = 1, mode = "primitives" }: DxfOptions = {},
+): string {
   const lines: string[] = [];
   const emit = (code: number, value: string | number) => {
     lines.push(String(code), String(value));
   };
-  const x = (value: number) => number(value - box.x);
-  const y = (value: number) => number(box.y + box.height - value);
+  const x = (value: number) => number((value - box.x) * scale);
+  const y = (value: number) => number((box.y + box.height - value) * scale);
   const degrees = (p: Point, center: Point) =>
     number((turn(-angle(p, center)) * 180) / Math.PI);
   const point = (code: number, p: Point) => {
@@ -585,11 +544,18 @@ export function writeDxf(shapes: Shape[], box: Box, tolerance = 0.05): string {
 
   const layers = new Map<string, number>([["0", 7]]);
   const entities: { layer: string; primitive: Primitive }[] = [];
+  const contours: { layer: string; contour: Contour }[] = [];
   for (const shape of shapes) {
     const layer = layerFor(shape.color);
     layers.set(layer.name, layer.aci);
-    for (const primitive of primitives(shape.d, shape.transform, tolerance)) {
-      entities.push({ layer: layer.name, primitive });
+    if (mode === "polylines") {
+      for (const contour of flattenPath(shape.d, shape.transform, tolerance)) {
+        contours.push({ layer: layer.name, contour });
+      }
+    } else {
+      for (const primitive of primitives(shape.d, shape.transform, tolerance)) {
+        entities.push({ layer: layer.name, primitive });
+      }
     }
   }
 
@@ -601,8 +567,8 @@ export function writeDxf(shapes: Shape[], box: Box, tolerance = 0.05): string {
   emit(10, 0);
   emit(20, 0);
   emit(9, "$EXTMAX");
-  emit(10, number(box.width));
-  emit(20, number(box.height));
+  emit(10, number(box.width * scale));
+  emit(20, number(box.height * scale));
   emit(0, "ENDSEC");
 
   emit(0, "SECTION");
@@ -645,7 +611,7 @@ export function writeDxf(shapes: Shape[], box: Box, tolerance = 0.05): string {
         emit(0, "CIRCLE");
         emit(8, layer);
         point(10, primitive.center);
-        emit(40, number(primitive.radius));
+        emit(40, number(primitive.radius * scale));
         break;
       case "arc": {
         const [from, to] = primitive.positive
@@ -654,12 +620,28 @@ export function writeDxf(shapes: Shape[], box: Box, tolerance = 0.05): string {
         emit(0, "ARC");
         emit(8, layer);
         point(10, primitive.center);
-        emit(40, number(primitive.radius));
+        emit(40, number(primitive.radius * scale));
         emit(50, degrees(from, primitive.center));
         emit(51, degrees(to, primitive.center));
         break;
       }
     }
+  }
+  for (const { layer, contour } of contours) {
+    emit(0, "POLYLINE");
+    emit(8, layer);
+    emit(66, 1);
+    emit(10, 0);
+    emit(20, 0);
+    emit(30, 0);
+    emit(70, contour.closed ? 1 : 0);
+    for (const p of contour.points) {
+      emit(0, "VERTEX");
+      emit(8, layer);
+      point(10, p);
+    }
+    emit(0, "SEQEND");
+    emit(8, layer);
   }
   emit(0, "ENDSEC");
   emit(0, "EOF");

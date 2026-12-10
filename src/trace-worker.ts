@@ -3,13 +3,12 @@ import init, {
   trace_rgba_json,
 } from "./vendor/inkvec/inkvec_wasm.js";
 
-const TRACE_OPTIONS = JSON.stringify({ mode: "quality" });
-
 interface TraceRequest {
   id: number;
   pixels: ArrayBuffer;
   width: number;
   height: number;
+  options: string;
 }
 
 type TraceResponse =
@@ -37,11 +36,12 @@ async function trace(
   pixels: Uint8Array,
   width: number,
   height: number,
+  options: string,
 ) {
   try {
     await loadEngine();
     const started = performance.now();
-    const svg = trace_rgba_json(pixels, width, height, TRACE_OPTIONS);
+    const svg = trace_rgba_json(pixels, width, height, options);
     const milliseconds = performance.now() - started;
     const structure = JSON.parse(structure_json(svg)) as { nodes?: number };
     scope.postMessage({
@@ -61,6 +61,6 @@ async function trace(
 }
 
 scope.addEventListener("message", (event) => {
-  const { id, pixels, width, height } = event.data;
-  void trace(id, new Uint8Array(pixels), width, height);
+  const { id, pixels, width, height, options } = event.data;
+  void trace(id, new Uint8Array(pixels), width, height, options);
 });

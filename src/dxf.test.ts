@@ -1,17 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   cubicArc,
-  ellipsePath,
   fitCircle,
   flattenPath,
   nearestAci,
   type Primitive,
-  parseHex,
   primitives,
-  rectPath,
   svgArcCircle,
   writeDxf,
 } from "./dxf";
+import { ellipsePath, parseColor, rectPath } from "./scene";
 
 function pairs(dxf: string): [string, string][] {
   const lines = dxf.trimEnd().split("\n");
@@ -132,9 +130,11 @@ describe("rectPath", () => {
 
 describe("colors", () => {
   it("normalizes hex colors", () => {
-    expect(parseHex("#fff")).toBe("FFFFFF");
-    expect(parseHex(" #1d4ed8 ")).toBe("1D4ED8");
-    expect(parseHex("red")).toBeUndefined();
+    expect(parseColor("#fff")).toBe("FFFFFF");
+    expect(parseColor(" #1d4ed8 ")).toBe("1D4ED8");
+    expect(parseColor("red")).toBe("FF0000");
+    expect(parseColor("rgb(29, 78, 216)")).toBe("1D4ED8");
+    expect(parseColor("url(#g)")).toBeUndefined();
   });
 
   it("maps colors to the nearest basic AutoCAD color index", () => {
