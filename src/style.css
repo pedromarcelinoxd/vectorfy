@@ -465,7 +465,7 @@ main thead th {
 
 .queue-pick[aria-pressed="true"] {
   border-color: var(--accent);
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
 .queue-name {
