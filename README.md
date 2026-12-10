@@ -3,8 +3,8 @@
 Vectorize PNG, JPG, WEBP, GIF, BMP and AVIF images entirely in your browser. No upload, no account, no watermark.
 
 - **Five outputs:** SVG, PDF, EPS, DXF and high-resolution PNG.
-- **Made for cutting:** the DXF (R12, one layer per color) uses true CIRCLE, ARC and LINE entities (runs of short segments that follow a circle are refitted as one arc), or closed polylines if your machine prefers them. Size the result in millimeters or inches, and switch to outline only for laser, vinyl and CNC.
-- **Cut style:** a black and white trace with a threshold, smoothing and invert, shown as blue lines over your image. Holes and rings come out as true circles, even from thin, anti-aliased or JPEG line drawings.
+- **Made for cutting:** the DXF (R12, one layer per color) uses CIRCLE only where the traced shape is a true circle, ARC where a curve is an exact circular arc, and LINE everywhere else, so letters and logos keep their exact shape, or closed polylines if your machine prefers them. Size the result in millimeters or inches, and switch to outline only for laser, vinyl and CNC.
+- **Cut style:** a black and white trace with a threshold, smoothing and invert, shown as blue lines over your image. Round holes and rings come out as true circles, even from thin, anti-aliased line drawings.
 - **Trace settings:** engine, number of colors, detail, speck size, background removal, black and white, and stroke detection.
 - **Batch:** drop several files and download them all as one .zip.
 

@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="An SVG converter for PNG, JPG, WEBP, GIF, BMP and AVIF images that runs in your browser. Turn a bitmap into editable vector paths with no upload and no account."
+      content="A vector converter for PNG, JPG, WEBP, GIF, BMP and AVIF images that runs in your browser. Turn a bitmap into SVG, PDF, EPS or DXF with no upload and no account."
     />
     <link rel="canonical" href="https://vectorfy-app.vercel.app/svg-converter" />
-    <title>SVG Converter for PNG, JPG, WEBP and More | Vectorfy</title>
+    <title>SVG, PDF, EPS and DXF Converter for Images | Vectorfy</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -21,16 +21,17 @@
       <main>
         <div class="hero-grid">
           <header class="hero">
-            <h1>SVG converter</h1>
+            <h1>Vector converter</h1>
             <p class="lede">
-              Vectorfy converts PNG, JPG, WEBP, GIF, BMP and AVIF images into SVG by
-              tracing their shapes. The output is a vector file you can scale and
-              edit, not a bitmap wrapped in an SVG tag. Everything runs in the
+              Vectorfy converts PNG, JPG, WEBP, GIF, BMP and AVIF images into SVG,
+              PDF, EPS or DXF by tracing their shapes. The output is a vector file
+              you can scale, edit, print or cut, not a bitmap wrapped in a vector
+              file. Everything runs in the
               browser, so the image stays on your computer.
             </p>
             <p class="note">
-              PNG, JPG, WEBP, GIF, BMP and AVIF to clean, editable SVG. In your
-              browser.
+              PNG, JPG, WEBP, GIF, BMP and AVIF in. SVG, PDF, EPS, DXF and PNG
+              out. In your browser.
             </p>
           </header>
 
@@ -47,8 +48,8 @@
             <div class="prose">
               <p>
                 The page reads the pixels of your image, finds regions of color
-                and fits vector shapes to their edges. It writes those shapes as
-                an SVG and gives you a download. You see the node count and the
+                and fits vector shapes to their edges. It writes those shapes in
+                the format you pick and gives you a download. You see the node count and the
                 file size before saving, so you know whether the result is light
                 enough to edit.
               </p>
@@ -62,7 +63,7 @@
 
           <section class="ruled" aria-labelledby="converter-or-vectorizer">
             <div class="section-head">
-              <h2 id="converter-or-vectorizer">SVG converter or vectorizer?</h2>
+              <h2 id="converter-or-vectorizer">Converter or vectorizer?</h2>
             </div>
             <div class="prose">
               <p>
@@ -80,7 +81,7 @@
               <div class="text">
                 <h2 id="what-output-is-not">What the output is not</h2>
                 <p>
-                  A traced SVG is not a perfect reconstruction of the original.
+                  A traced vector is not a perfect reconstruction of the original.
                   Curves are approximated, thin details can disappear and colors
                   can shift slightly. If you have the original vector file, use
                   it. Tracing is for the case where only a bitmap exists.
@@ -94,15 +95,35 @@
             </div>
           </section>
 
+          <section class="ruled" aria-labelledby="formats">
+            <div class="section-head">
+              <h2 id="formats">More than SVG</h2>
+            </div>
+            <div class="prose">
+              <p>
+                The same trace downloads in five formats. SVG for the web and
+                for Figma, Illustrator or Inkscape. PDF and EPS for print shops
+                and older design software. DXF for laser cutters, CNC, vinyl
+                plotters and CAD, with real circles where the shape is a perfect
+                circle. PNG at a higher resolution when you need a clean bitmap.
+              </p>
+              <p>
+                Set the size in millimeters or inches, switch to outline only for
+                cutting, use the black and white cut style for line drawings, or
+                drop several files and get them all in one .zip.
+              </p>
+            </div>
+          </section>
+
           <section class="ruled" aria-labelledby="related-pages">
             <div class="section-head">
               <h2 id="related-pages">Related pages</h2>
             </div>
             <div class="prose">
               <p>
-                <a href="/png-to-svg">PNG to SVG</a> explains the most common
+                <a href="/png-to-svg">PNG to vector</a> explains the most common
                 conversion. <a href="/vectorize-logo">Vectorize a logo</a> covers
-                logo-specific advice. <a href="/image-to-svg">Image to SVG</a>
+                logo-specific advice. <a href="/image-to-svg">Image to vector</a>
                 covers the general process. Read
                 <a href="/vs/pngtosvg">Vectorfy vs pngtosvg</a> if you are choosing
                 a tool.

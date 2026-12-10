@@ -1,10 +1,10 @@
 const guides = [
-  { href: "/png-to-svg", label: "PNG to SVG" },
+  { href: "/png-to-svg", label: "PNG to vector" },
   { href: "/vectorize-logo", label: "Vectorize a logo" },
-  { href: "/svg-converter", label: "SVG converter" },
-  { href: "/image-to-svg", label: "Image to SVG" },
+  { href: "/svg-converter", label: "Vector converter" },
+  { href: "/image-to-svg", label: "Image to vector" },
   { href: "/vs/pngtosvg", label: "Vectorfy vs pngtosvg" },
-  { href: "/converta-logo-pra-svg", label: "Logo pra SVG (PT)" },
+  { href: "/converta-logo-pra-svg", label: "Logo em vetor (PT)" },
 ];
 
 export function mountFooter(root: HTMLElement): void {

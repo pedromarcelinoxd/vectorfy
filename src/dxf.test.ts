@@ -283,7 +283,7 @@ describe("primitives", () => {
     ]);
   });
 
-  it("writes a circular cubic as one arc and other curves as several pieces", () => {
+  it("writes a circular cubic as an arc and other curves as lines", () => {
     const [arc] = primitives("M10,0C10,5.5228 5.5228,10 0,10", "", 0.05);
     if (arc?.kind !== "arc") throw new Error("expected an arc");
     expect(arc.center.x).toBeCloseTo(0, 2);
@@ -292,15 +292,15 @@ describe("primitives", () => {
     expect(arc.positive).toBe(true);
 
     const wave = primitives("M0,0C0,100 100,100 100,0", "", 0.05);
-    expect(wave.length).toBeGreaterThan(1);
-    expect(wave.length).toBeLessThan(8);
+    expect(wave.length).toBeGreaterThan(4);
+    expect(new Set(kinds(wave))).toEqual(new Set(["line"]));
     expect(kinds(primitives("M0,0Q5,0 10,0", "", 0.05))).toEqual(["line"]);
   });
 
-  it("approximates elliptical arcs with several circular arcs", () => {
+  it("flattens elliptical arcs into lines", () => {
     const list = primitives("M0,0A100,50 0 0 1 200,0", "", 0.05);
-    expect(list.length).toBeGreaterThan(2);
-    expect(new Set(kinds(list))).toEqual(new Set(["arc"]));
+    expect(list.length).toBeGreaterThan(4);
+    expect(new Set(kinds(list))).toEqual(new Set(["line"]));
   });
 
   it("applies the transform to circles", () => {
@@ -362,52 +362,52 @@ describe("circle helpers", () => {
   });
 });
 
-describe("fitArcs", () => {
-  const ring = (r: number, steps: number, from = 0, to = Math.PI * 2) =>
-    Array.from({ length: steps + 1 }, (_, k) => {
-      const a = from + ((to - from) * k) / steps;
-      return [r * Math.cos(a) + 0.3 * Math.sin(k * 7), r * Math.sin(a)];
+describe("only true circles", () => {
+  it("keeps the outline of a bold letter o as drawn", () => {
+    const o = Array.from({ length: 96 }, (_, k) => {
+      const a = (k * 2 * Math.PI) / 96;
+      return [33 * Math.cos(a), 31 * Math.sin(a)].join(",");
     });
-  const path = (points: number[][], close: boolean) =>
-    `M${points.map((p) => p.join(",")).join("L")}${close ? "Z" : ""}`;
-
-  it("turns a noisy staircase of lines into one circle", () => {
-    const list = primitives(path(ring(60, 120).slice(0, -1), true), "", 0.05);
-    expect(kinds(list)).toEqual(["circle"]);
-    const [circle] = list;
-    if (circle?.kind !== "circle") throw new Error("expected a circle");
-    expect(circle.radius).toBeCloseTo(60, 0);
+    expect(kinds(primitives(`M${o.join("L")}Z`, "", 0.05))).not.toContain(
+      "circle",
+    );
   });
 
-  it("joins a partial arc and the lines that finish the same circle", () => {
-    const d = `M60,0A60,60 0 0 1 -60,0${ring(60, 60, Math.PI, Math.PI * 2)
-      .slice(1)
-      .map((p) => `L${p.join(",")}`)
-      .join("")}Z`;
+  const outline = (
+    radius: (k: number) => number,
+    steps: number,
+    close = true,
+  ) =>
+    `M${Array.from({ length: steps }, (_, k) => {
+      const a = (k * 2 * Math.PI) / steps;
+      return [radius(k) * Math.cos(a), radius(k) * Math.sin(a)].join(",");
+    }).join("L")}${close ? "Z" : ""}`;
+
+  it("turns a finely traced circle into a circle", () => {
+    const list = primitives(
+      outline(() => 60, 120),
+      "",
+      0.05,
+    );
+    expect(kinds(list)).toEqual(["circle"]);
+  });
+
+  it("joins arcs of the same circle into one circle", () => {
+    const d =
+      "M10,0C10,5.5228 5.5228,10 0,10C-5.5228,10 -10,5.5228 -10,0C-10,-5.5228 -5.5228,-10 0,-10C5.5228,-10 10,-5.5228 10,0Z";
     expect(kinds(primitives(d, "", 0.05))).toEqual(["circle"]);
   });
 
-  it("fits an open run of lines as an arc and keeps the straight parts", () => {
-    const arc = ring(40, 30, 0, Math.PI / 2).map(([x, y]) => [
-      (x as number) + 100,
-      y as number,
-    ]);
-    const d = path([[0, 0], [140, 0], ...arc, [0, 40]], false);
-    const list = primitives(d, "", 0.05);
-    expect(kinds(list)).toEqual(["line", "arc", "line"]);
-    const [line, fitted] = list;
-    if (line?.kind !== "line" || fitted?.kind !== "arc")
-      throw new Error("shape");
-    expect(fitted.radius).toBeCloseTo(40, 0);
-    expect(fitted.positive).toBe(true);
-    expect(line.b).toEqual(fitted.start);
+  it("keeps a lumpy round shape exactly as drawn", () => {
+    const lumpy = outline((k) => 60 + 1.5 * Math.sin(k / 3), 120);
+    expect(new Set(kinds(primitives(lumpy, "", 0.05)))).toEqual(
+      new Set(["line"]),
+    );
   });
 
   it("treats a stroke that almost closes as closed", () => {
-    const points = ring(30, 400).slice(0, -2);
-    expect(kinds(primitives(path(points, false), "", 0.05))).toEqual([
-      "circle",
-    ]);
+    const d = outline(() => 30, 400, false).replace(/L[^L]*$/, "");
+    expect(kinds(primitives(d, "", 0.05))).toEqual(["circle"]);
   });
 });
 
@@ -426,14 +426,14 @@ describe("whole circles", () => {
     );
   });
 
-  it("forgives a small notch in a traced hole", () => {
+  it("keeps a notch instead of rounding it away", () => {
     const points = Array.from({ length: 96 }, (_, k) => {
       const a = (k * 2 * Math.PI) / 96;
       const r = k >= 10 && k <= 12 ? 28.4 : 30;
       return [r * Math.cos(a), r * Math.sin(a)].join(",");
     });
-    expect(kinds(primitives(`M${points.join("L")}Z`, "", 0.05))).toEqual([
+    expect(kinds(primitives(`M${points.join("L")}Z`, "", 0.05))).not.toContain(
       "circle",
-    ]);
+    );
   });
 });
