@@ -302,13 +302,51 @@ main thead th {
   background: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 
-.download-secondary {
-  background: transparent;
+.format {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.format label {
+  position: relative;
+  display: inline-flex;
+}
+
+.format input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.format span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 56px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0 0.85rem;
+  border-radius: 7px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.format input:hover + span {
   color: var(--text);
 }
 
-.download-secondary:hover {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+.format input:checked + span {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+
+.format input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .details {

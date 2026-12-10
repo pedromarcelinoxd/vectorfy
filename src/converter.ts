@@ -2,6 +2,7 @@ import { cancelTrace, traceImage } from "./inkvec";
 import { type IconName, iconSvg } from "./ui/icons";
 
 const NODE_WARNING_THRESHOLD = 500;
+const FORMAT_KEY = "svgify-format";
 
 const SUPPORTED_TYPES = [
   "image/png",
@@ -23,9 +24,8 @@ const T = PT
       privacy: "A imagem nunca sai desta aba.",
       original: "Original",
       vector: "SVG",
-      download: "Baixar SVG",
-      downloadNamed: (n: string) => `Baixar ${n}`,
-      downloadDxf: "Baixar DXF",
+      format: "Formato do arquivo",
+      download: (f: string) => `Baixar ${f}`,
       dxfFailed: (m: string) => `Não consegui gerar o DXF (${m}).`,
       reading: "Lendo a imagem…",
       tracing: "Vetorizando…",
@@ -48,9 +48,8 @@ const T = PT
       privacy: "Your image never leaves this tab.",
       original: "Original",
       vector: "SVG",
-      download: "Download SVG",
-      downloadNamed: (n: string) => `Download ${n}`,
-      downloadDxf: "Download DXF",
+      format: "File format",
+      download: (f: string) => `Download ${f}`,
       dxfFailed: (m: string) => `Could not create the DXF (${m}).`,
       reading: "Reading image…",
       tracing: "Vectorizing…",
@@ -110,13 +109,14 @@ const MARKUP = `
     </div>
 
     <div class="actions">
+      <fieldset class="format">
+        <legend class="visually-hidden">${T.format}</legend>
+        <label><input type="radio" name="format" id="format-svg" value="svg" checked /><span>SVG</span></label>
+        <label><input type="radio" name="format" id="format-dxf" value="dxf" /><span>DXF</span></label>
+      </fieldset>
       <button class="download" id="download" type="button" disabled>
         <span class="download-icon" data-icon="download" aria-hidden="true"></span>
-        <span id="download-label">${T.download}</span>
-      </button>
-      <button class="download download-secondary" id="download-dxf" type="button" disabled>
-        <span class="download-icon" data-icon="download" aria-hidden="true"></span>
-        <span id="download-dxf-label">${T.downloadDxf}</span>
+        <span id="download-label">${T.download("SVG")}</span>
       </button>
       <p class="details" id="details"></p>
     </div>
@@ -157,8 +157,8 @@ export function mountConverter(root: HTMLElement): void {
   const vector = element<HTMLImageElement>("vector");
   const download = element<HTMLButtonElement>("download");
   const downloadLabel = element<HTMLElement>("download-label");
-  const downloadDxf = element<HTMLButtonElement>("download-dxf");
-  const downloadDxfLabel = element<HTMLElement>("download-dxf-label");
+  const formatSvg = element<HTMLInputElement>("format-svg");
+  const formatDxf = element<HTMLInputElement>("format-dxf");
   const details = element<HTMLParagraphElement>("details");
   const warning = element<HTMLParagraphElement>("complexity");
   const complexityText = element<HTMLElement>("complexity-text");
@@ -166,9 +166,24 @@ export function mountConverter(root: HTMLElement): void {
   let originalUrl: string | undefined;
   let vectorUrl: string | undefined;
   let vectorSvg: string | undefined;
-  let downloadName = "logo.svg";
-  let baseName = "logo";
+  let baseName: string | undefined;
   let run = 0;
+
+  try {
+    if (localStorage.getItem(FORMAT_KEY) === "dxf") formatDxf.checked = true;
+  } catch {}
+
+  function format(): "svg" | "dxf" {
+    return formatDxf.checked ? "dxf" : "svg";
+  }
+
+  function updateLabel() {
+    const extension = format();
+    downloadLabel.textContent = T.download(
+      baseName ? `${baseName}.${extension}` : extension.toUpperCase(),
+    );
+  }
+  updateLabel();
 
   function setStatus(
     message: string,
@@ -184,12 +199,9 @@ export function mountConverter(root: HTMLElement): void {
     result.hidden = true;
     warning.hidden = true;
     download.disabled = true;
-    downloadLabel.textContent = T.download;
-    downloadName = "logo.svg";
-    baseName = "logo";
+    baseName = undefined;
     vectorSvg = undefined;
-    downloadDxf.disabled = true;
-    downloadDxfLabel.textContent = T.downloadDxf;
+    updateLabel();
     details.textContent = "";
     original.removeAttribute("src");
     vector.removeAttribute("src");
@@ -222,14 +234,10 @@ export function mountConverter(root: HTMLElement): void {
       vectorUrl = URL.createObjectURL(blob);
       vector.src = vectorUrl;
 
-      const name = file.name.replace(/\.[^.]+$/, "") || "logo";
-      baseName = name;
+      baseName = file.name.replace(/\.[^.]+$/, "") || "logo";
       vectorSvg = trace.svg;
-      downloadName = `${name}.svg`;
       download.disabled = false;
-      downloadLabel.textContent = T.downloadNamed(downloadName);
-      downloadDxf.disabled = false;
-      downloadDxfLabel.textContent = T.downloadNamed(`${name}.dxf`);
+      updateLabel();
 
       const meta = T.details(
         trace.nodes,
@@ -268,14 +276,22 @@ export function mountConverter(root: HTMLElement): void {
     link.click();
   }
 
-  download.addEventListener("click", () => {
-    if (!vectorUrl) return;
-    save(vectorUrl, downloadName);
-  });
+  for (const radio of [formatSvg, formatDxf]) {
+    radio.addEventListener("change", () => {
+      updateLabel();
+      try {
+        localStorage.setItem(FORMAT_KEY, format());
+      } catch {}
+    });
+  }
 
-  downloadDxf.addEventListener("click", async () => {
+  download.addEventListener("click", async () => {
     const svg = vectorSvg;
-    if (!svg) return;
+    if (!svg || !vectorUrl) return;
+    if (format() === "svg") {
+      save(vectorUrl, `${baseName}.svg`);
+      return;
+    }
     const name = `${baseName}.dxf`;
     try {
       const { svgToDxf } = await import("./svg-to-dxf");

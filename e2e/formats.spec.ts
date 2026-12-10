@@ -63,12 +63,17 @@ test("downloads the result as a DXF without uploading it", async ({
 
   await page.goto("/");
   await page.setInputFiles("#file", fixture("sample.png"));
-  await expect(page.locator("#download-dxf")).toBeEnabled();
-  await expect(page.locator("#download-dxf")).toContainText("sample.dxf");
+  await expect(page.locator("#download")).toBeEnabled();
+  await expect(page.locator("#format-svg")).toBeChecked();
+  await expect(page.locator("#download")).toContainText("sample.svg");
+
+  await page.getByRole("radio", { name: "DXF" }).check();
+  await expect(page.locator("#format-dxf")).toBeChecked();
+  await expect(page.locator("#download")).toContainText("sample.dxf");
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.locator("#download-dxf").click(),
+    page.locator("#download").click(),
   ]);
   expect(download.suggestedFilename()).toBe("sample.dxf");
 
@@ -76,7 +81,24 @@ test("downloads the result as a DXF without uploading it", async ({
   await download.saveAs(path);
   const dxf = await readFile(path, "utf8");
   expect(dxf.startsWith("0\nSECTION\n2\nHEADER\n")).toBe(true);
-  expect(dxf).toContain("\nPOLYLINE\n");
+  expect(dxf).toContain("\nCIRCLE\n");
+  expect(dxf).toContain("\nLINE\n");
+  expect(dxf).not.toContain("\nPOLYLINE\n");
   expect(dxf.trimEnd().endsWith("0\nEOF")).toBe(true);
   expect(uploads).toEqual([]);
+
+  await page.reload();
+  await expect(page.locator("#format-dxf")).toBeChecked();
+});
+
+test("downloads the SVG when SVG is the chosen format", async ({ page }) => {
+  await page.goto("/");
+  await page.setInputFiles("#file", fixture("sample.png"));
+  await expect(page.locator("#download")).toBeEnabled();
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#download").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("sample.svg");
 });

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  cubicArc,
   ellipsePath,
+  fitCircle,
   flattenPath,
   nearestAci,
+  type Primitive,
   parseHex,
+  primitives,
   rectPath,
+  svgArcCircle,
   writeDxf,
 } from "./dxf";
 
@@ -17,18 +22,31 @@ function pairs(dxf: string): [string, string][] {
   return result;
 }
 
-function vertices(dxf: string): [number, number][] {
+interface Entity {
+  type: string;
+  layer: string;
+  values: Record<string, number>;
+}
+
+function entities(dxf: string): Entity[] {
   const list = pairs(dxf);
-  const out: [number, number][] = [];
-  list.forEach(([code, value], index) => {
-    if (code === "0" && value === "VERTEX") {
-      const x = list.slice(index).find(([c]) => c === "10")?.[1];
-      const y = list.slice(index).find(([c]) => c === "20")?.[1];
-      out.push([Number(x), Number(y)]);
+  const from = list.findIndex(([, value]) => value === "ENTITIES") + 1;
+  const out: Entity[] = [];
+  for (const [code, value] of list.slice(from)) {
+    if (code === "0") {
+      if (value === "ENDSEC") break;
+      out.push({ type: value, layer: "", values: {} });
+    } else if (code === "8") {
+      (out.at(-1) as Entity).layer = value;
+    } else {
+      (out.at(-1) as Entity).values[code] = Number(value);
     }
-  });
+  }
   return out;
 }
+
+const SAMPLE_DOT =
+  "M21.50,32.49L21.50,35.47L22.50,35.53L22.50,37.10L26.91,41.50L28.47,41.50L28.53,42.50L31.50,42.50A10.66,10.66 0.000 0,0 42.50,31.50L42.50,28.54L41.50,28.46L41.50,26.92L37.10,22.50L35.53,22.50L35.47,21.50L32.51,21.50A10.66,10.66 0.000 0,0 21.50,32.49Z";
 
 describe("flattenPath", () => {
   it("keeps straight segments as they are and drops the closing duplicate", () => {
@@ -152,20 +170,194 @@ describe("writeDxf", () => {
     expect(list).toContainEqual(["8", "0"]);
   });
 
-  it("flips Y and moves the view box origin to (0, 0)", () => {
-    expect(vertices(dxf).slice(0, 4)).toEqual([
-      [10, 54],
-      [55, 54],
-      [55, 9],
-      [10, 9],
+  it("writes straight edges as LINE entities, Y flipped from the view box origin", () => {
+    const list = entities(dxf);
+    expect(list.map((e) => e.type)).toEqual([
+      "LINE",
+      "LINE",
+      "LINE",
+      "LINE",
+      "LINE",
+    ]);
+    expect(list[0]?.values).toEqual({
+      "10": 10,
+      "20": 54,
+      "30": 0,
+      "11": 55,
+      "21": 54,
+      "31": 0,
+    });
+    expect(list[4]).toEqual({
+      type: "LINE",
+      layer: "0",
+      values: {
+        "10": 0.5,
+        "20": 63.5,
+        "30": 0,
+        "11": 1.5,
+        "21": 62.5,
+        "31": 0,
+      },
+    });
+  });
+
+  it("writes round contours as CIRCLE entities", () => {
+    const [circle] = entities(
+      writeDxf(
+        [{ d: ellipsePath(32, 32, 10, 10), transform: "", color: "#000" }],
+        box,
+      ),
+    );
+    expect(circle).toEqual({
+      type: "CIRCLE",
+      layer: "COLOR_000000",
+      values: { "10": 32.5, "20": 31.5, "30": 0, "40": 10 },
+    });
+  });
+
+  it("writes rounded corners as counterclockwise ARC entities", () => {
+    const list = entities(
+      writeDxf(
+        [{ d: rectPath(0, 0, 10, 10, 2), transform: "", color: "#f00" }],
+        { x: 0, y: 0, width: 10, height: 10 },
+      ),
+    );
+    expect(list.map((e) => e.type)).toEqual([
+      "LINE",
+      "ARC",
+      "LINE",
+      "ARC",
+      "LINE",
+      "ARC",
+      "LINE",
+      "ARC",
+    ]);
+    expect(list[1]?.values).toEqual({
+      "10": 8,
+      "20": 8,
+      "30": 0,
+      "40": 2,
+      "50": 0,
+      "51": 90,
+    });
+    expect(list[7]?.values).toMatchObject({
+      "10": 2,
+      "20": 8,
+      "50": 90,
+      "51": 180,
+    });
+  });
+});
+
+describe("primitives", () => {
+  const kinds = (list: Primitive[]) => list.map((p) => p.kind);
+
+  it("turns the traced pixel outline of a dot into one circle", () => {
+    const [circle, ...rest] = primitives(SAMPLE_DOT, "", 0.05);
+    expect(rest).toEqual([]);
+    if (circle?.kind !== "circle") throw new Error("expected a circle");
+    expect(circle.center.x).toBeCloseTo(32, 0);
+    expect(circle.center.y).toBeCloseTo(32, 0);
+    expect(circle.radius).toBeGreaterThan(10);
+    expect(circle.radius).toBeLessThan(11.2);
+  });
+
+  it("keeps squares as lines and merges collinear pieces, also across the start", () => {
+    const list = primitives("M5,0H10V5V10H0V0Z", "", 0.05);
+    expect(list).toEqual([
+      { kind: "line", a: { x: 0, y: 0 }, b: { x: 10, y: 0 } },
+      { kind: "line", a: { x: 10, y: 0 }, b: { x: 10, y: 10 } },
+      { kind: "line", a: { x: 10, y: 10 }, b: { x: 0, y: 10 } },
+      { kind: "line", a: { x: 0, y: 10 }, b: { x: 0, y: 0 } },
     ]);
   });
 
-  it("marks closed contours as closed polylines", () => {
-    const flags = pairs(dxf)
-      .filter(([code]) => code === "70")
-      .slice(-2)
-      .map(([, value]) => value);
-    expect(flags).toEqual(["1", "0"]);
+  it("leaves open paths open and does not merge a turn back", () => {
+    expect(primitives("M0,0L5,0L10,0L10,5", "", 0.05)).toEqual([
+      { kind: "line", a: { x: 0, y: 0 }, b: { x: 10, y: 0 } },
+      { kind: "line", a: { x: 10, y: 0 }, b: { x: 10, y: 5 } },
+    ]);
+    expect(kinds(primitives("M0,0L10,0L5,0", "", 0.05))).toEqual([
+      "line",
+      "line",
+    ]);
+  });
+
+  it("writes a circular cubic as an arc and other curves as lines", () => {
+    const [arc] = primitives("M10,0C10,5.5228 5.5228,10 0,10", "", 0.05);
+    if (arc?.kind !== "arc") throw new Error("expected an arc");
+    expect(arc.center.x).toBeCloseTo(0, 2);
+    expect(arc.center.y).toBeCloseTo(0, 2);
+    expect(arc.radius).toBeCloseTo(10, 2);
+    expect(arc.positive).toBe(true);
+
+    const wave = primitives("M0,0C0,10 10,10 10,0", "", 0.05);
+    expect(wave.length).toBeGreaterThan(4);
+    expect(new Set(kinds(wave))).toEqual(new Set(["line"]));
+    expect(kinds(primitives("M0,0Q5,0 10,0", "", 0.05))).toEqual(["line"]);
+  });
+
+  it("flattens elliptical arcs into lines", () => {
+    const list = primitives("M0,0A10,5 0 0 1 20,0", "", 0.05);
+    expect(list.length).toBeGreaterThan(4);
+    expect(new Set(kinds(list))).toEqual(new Set(["line"]));
+  });
+
+  it("applies the transform to circles", () => {
+    const [circle] = primitives(ellipsePath(0, 0, 5, 5), "scale(2)", 0.05);
+    expect(circle).toMatchObject({ kind: "circle", radius: 10 });
+  });
+});
+
+describe("circle helpers", () => {
+  it("finds the center of an SVG arc and grows a radius that is too small", () => {
+    expect(
+      svgArcCircle({ x: 0, y: 10 }, { x: 10, y: 0 }, 10, 10, 0, 0),
+    ).toEqual({
+      center: { x: 0, y: 0 },
+      radius: 10,
+    });
+    expect(svgArcCircle({ x: 0, y: 0 }, { x: 10, y: 0 }, 1, 1, 0, 1)).toEqual({
+      center: { x: 5, y: 0 },
+      radius: 5,
+    });
+    expect(
+      svgArcCircle({ x: 1, y: 1 }, { x: 1, y: 1 }, 3, 3, 0, 1),
+    ).toBeUndefined();
+    expect(
+      svgArcCircle({ x: 0, y: 0 }, { x: 4, y: 0 }, 3, 2, 0, 1),
+    ).toBeUndefined();
+  });
+
+  it("does not fit arcs to closed or straight cubics", () => {
+    const p = { x: 0, y: 0 };
+    expect(
+      cubicArc(p, { x: 5, y: 5 }, { x: -5, y: 5 }, p, 0.05),
+    ).toBeUndefined();
+    expect(
+      cubicArc(p, { x: 3, y: 0 }, { x: 6, y: 0 }, { x: 10, y: 0 }, 0.05),
+    ).toBeUndefined();
+  });
+
+  it("fits a fine polygon and rejects squares and half circles", () => {
+    const ring = (count: number, sweep = Math.PI * 2) =>
+      Array.from({ length: count }, (_, i) => ({
+        x: 50 + 20 * Math.cos((i * sweep) / count),
+        y: 50 + 20 * Math.sin((i * sweep) / count),
+      }));
+    const fit = fitCircle(ring(24));
+    expect(fit?.center.x).toBeCloseTo(50);
+    expect(fit?.radius).toBeCloseTo(20, 0);
+    expect(fitCircle(ring(24, Math.PI))).toBeUndefined();
+    expect(fitCircle(ring(4))).toBeUndefined();
+    const square = flattenPath(
+      "M0,0H5H10H15H20V5V10V15V20H15H10H5H0V15V10V5Z",
+      "",
+      0.05,
+    )[0];
+    expect(fitCircle(square?.points ?? [])).toBeUndefined();
+    expect(
+      fitCircle(Array.from({ length: 12 }, () => ({ x: 1, y: 1 }))),
+    ).toBeUndefined();
   });
 });
