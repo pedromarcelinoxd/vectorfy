@@ -19,7 +19,7 @@ Where the project runs, what it costs, and how to move it without a rewrite. Ski
 
 ## Decision
 
-D-003: Vercel at `vectorfy.vercel.app` until a custom domain is bought (SVG-14). Reason: the build is static, the WASM needs the right content type and immutable caching, and the CSP is applied from `vercel.json`. Exit path: `dist/` is plain static files, so moving means re-creating the headers and rewrites on the new host. No second target is built in CI yet, so that path is untested.
+Vercel at `vectorfy.vercel.app` until a custom domain is bought. Reason: the build is static, the WASM needs the right content type and immutable caching, and the CSP is applied from `vercel.json`. Exit path: `dist/` is plain static files, so moving means re-creating the headers and rewrites on the new host. No second target is built in CI yet, so that path is untested.
 
 ## Platform caveats
 
@@ -49,9 +49,9 @@ All behavior is in the static build: pages, one shared converter module and the 
 | Trigger | Target |
 | --- | --- |
 | The free tier blocks commercial use and the project needs ads or donations | A paid Vercel plan or another static host |
-| A backend becomes necessary (excluded by D-002 today) | Revisit hosting together with that decision |
+| A backend becomes necessary (out of scope today, see CONTRIBUTING.md) | Revisit hosting together with that decision |
 
 ## Sources
 
-- `vercel.json` and `docs/product/decisions.md` (D-003), read 2026-12-07.
+- `vercel.json`, read 2026-12-10.
 - Vercel pricing and limits: not read for this file. Check the plan page and record the date before citing any number.
