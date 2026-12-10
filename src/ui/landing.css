@@ -1,0 +1,672 @@
+/* Layout shared by every page. Converter-only pieces live in src/style.css. */
+
+.page {
+  position: relative;
+  overflow-x: clip;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--page-max));
+  margin-inline: auto;
+}
+
+/* ---------- Shared header ---------- */
+
+.site-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 4rem;
+  padding-top: var(--space-2);
+}
+
+.site-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  margin-right: auto;
+  color: var(--text);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.site-mark {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+
+.site-mark-anchor {
+  fill: var(--accent);
+}
+
+@media (forced-colors: active) {
+  .site-mark-anchor {
+    fill: CanvasText;
+  }
+}
+
+.site-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.theme {
+  position: relative;
+}
+
+.theme-trigger {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.theme-trigger .icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.theme-trigger .icon + .icon,
+:root.dark .theme-trigger .icon:first-child {
+  display: none;
+}
+
+:root.dark .theme-trigger .icon + .icon {
+  display: block;
+}
+
+@media (pointer: coarse), (max-width: 719px) {
+  .theme-trigger {
+    width: 44px;
+  }
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: grid;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.theme-menu[hidden] {
+  display: none;
+}
+
+.theme-menu button {
+  border-color: transparent;
+  text-align: left;
+}
+
+.theme-menu button:hover,
+.theme-menu button:focus-visible {
+  background: var(--bg);
+}
+
+.theme-menu button[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+}
+
+.language {
+  display: flex;
+}
+
+.language select {
+  appearance: none;
+  min-width: 36px;
+  padding: 6px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (pointer: coarse), (max-width: 719px) {
+  .language select {
+    min-width: 44px;
+  }
+}
+
+/* ---------- Hero and running copy ---------- */
+
+.hero,
+.copy {
+  font-size: var(--step-0);
+  line-height: 1.6;
+}
+
+.copy a,
+.hero a {
+  color: var(--accent);
+}
+
+.copy :focus-visible {
+  outline-offset: 3px;
+}
+
+.hero h1,
+.copy h2,
+.copy h3 {
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.copy h2 {
+  font-size: var(--step-2);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.copy h3 {
+  font-size: var(--step-1);
+}
+
+.hero p,
+.copy p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.copy code,
+.copy kbd {
+  padding: 0.05em 0.35em;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: var(--font-ui-mono);
+  font-size: 0.86em;
+  white-space: nowrap;
+}
+
+.copy code {
+  border-bottom-width: 1px;
+}
+
+/* The copy sections span the page; the measure is applied inside .section-head
+   and .prose. Overrides the legacy `main section` rule in style.css. */
+.copy > section {
+  max-width: none;
+  margin-top: 0;
+}
+
+.copy > section + section {
+  margin-top: var(--space-7);
+}
+
+/* ---------- Hero grid ---------- */
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--space-6);
+  min-height: calc(100svh - 4.5rem);
+  padding-block: var(--space-6) var(--space-7);
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-5);
+  align-content: center;
+}
+
+.hero h1 {
+  max-width: 14ch;
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 4.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.hero .lede {
+  max-width: 36ch;
+  color: var(--text-muted);
+  font-size: var(--step-1);
+  line-height: 1.5;
+}
+
+.hero .note {
+  color: var(--text-muted);
+}
+
+/* ---------- Prose ---------- */
+
+.prose {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+}
+
+.use-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+/* Section divider: four blocks of the mark's ramp, then a hairline. */
+.copy > section.ruled::before {
+  content: "";
+  display: block;
+  height: var(--block);
+  margin-bottom: var(--space-5);
+  background:
+    linear-gradient(var(--ramp-1) 0 0) 0 0 / var(--block) var(--block) no-repeat,
+    linear-gradient(var(--ramp-2) 0 0) var(--block) 0 / var(--block)
+    var(--block) no-repeat,
+    linear-gradient(var(--ramp-3) 0 0) calc(var(--block) * 2) 0 / var(--block)
+    var(--block) no-repeat,
+    linear-gradient(var(--ramp-4) 0 0) calc(var(--block) * 3) 0 / var(--block)
+    var(--block) no-repeat,
+    linear-gradient(var(--hairline) 0 0) calc(var(--block) * 4) 50% / 100% 1px
+    no-repeat;
+}
+
+.section-head {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  max-width: var(--measure);
+}
+
+.section-head p {
+  color: var(--text-muted);
+}
+
+/* ---------- Pixel glyphs ---------- */
+
+.glyph {
+  --block: 0.3125rem;
+  display: block;
+  width: calc(var(--block) * 7);
+  height: calc(var(--block) * 7);
+  fill: currentColor;
+  shape-rendering: crispEdges;
+}
+
+.g5x3 {
+  width: calc(var(--block) * 5);
+  height: calc(var(--block) * 3);
+}
+
+.g7x5 {
+  height: calc(var(--block) * 5);
+}
+
+.g3x5 {
+  width: calc(var(--block) * 3);
+  height: calc(var(--block) * 5);
+}
+
+/* ---------- Bento ---------- */
+
+.glance {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glance li {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-5);
+  background: var(--surface);
+}
+
+.glance p {
+  color: var(--text-muted);
+}
+
+.glance .private {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--panel-text);
+}
+
+.private p {
+  color: var(--panel-muted);
+}
+
+.private a {
+  color: var(--panel-accent);
+}
+
+/* ---------- Step track ---------- */
+
+.stepper {
+  display: grid;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  gap: 1px;
+  border: 1px solid var(--border-strong);
+  background: var(--hairline);
+}
+
+.stepper li {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-5);
+  background: var(--surface);
+}
+
+.tally {
+  display: flex;
+  gap: 2px;
+  height: calc(var(--block) * 2);
+  margin-bottom: var(--space-3);
+}
+
+.tally i {
+  width: calc(var(--block) * 2);
+  background: var(--ramp-2);
+}
+
+.tally i:nth-child(2) {
+  background: var(--ramp-3);
+}
+
+.tally i:nth-child(3) {
+  background: var(--ramp-4);
+  width: calc(var(--block) * 4);
+}
+
+/* ---------- Index rows ---------- */
+
+.ways {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-strong);
+}
+
+.ways li {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.ways p {
+  color: var(--text-muted);
+  max-width: var(--measure);
+}
+
+/* ---------- FAQ ---------- */
+
+.faq {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.faq-list {
+  border-top: 1px solid var(--border-strong);
+}
+
+.faq details {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.faq summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A pixel plus that loses its vertical stroke when open. */
+.faq summary::after {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background:
+    linear-gradient(var(--text) 0 0) 0 50% / 100% 5px no-repeat,
+    linear-gradient(var(--text) 0 0) 50% 0 / 5px 100% no-repeat;
+}
+
+.faq details[open] summary::after {
+  background: linear-gradient(var(--text) 0 0) 0 50% / 100% 5px no-repeat;
+}
+
+.faq-list p {
+  max-width: var(--measure);
+  padding-bottom: var(--space-5);
+  color: var(--text-muted);
+}
+
+/* ---------- Dark band ---------- */
+
+.copy > section.band {
+  position: relative;
+  padding-block: var(--space-7);
+  color: var(--panel-text);
+}
+
+.band::after {
+  content: "";
+  position: absolute;
+  inset: 0 50%;
+  margin-inline: -50vw;
+  z-index: -1;
+  background: var(--panel);
+  border-block: 1px solid var(--panel-border);
+}
+
+.band-grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.band .text {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--measure);
+}
+
+.band h2 {
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+}
+
+.band p {
+  color: var(--panel-muted);
+}
+
+.band-grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.band .text {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--measure);
+}
+
+.band h2 {
+  font-size: var(--step-3);
+  letter-spacing: -0.03em;
+}
+
+.band p:last-child {
+  color: var(--panel-text);
+  font-size: var(--step-1);
+  line-height: 1.5;
+}
+
+.band a {
+  color: var(--panel-accent);
+}
+
+/* ---------- Comparison ---------- */
+
+/* The Blur's effect figures, reused as two columns of labeled lines. */
+.effects {
+  display: grid;
+  gap: var(--space-6) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.effects figure {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.effects dl {
+  display: grid;
+  gap: var(--space-1) 0;
+  margin: var(--space-2) 0 0;
+}
+
+.effects dt {
+  color: var(--text-muted);
+  font-family: var(--font-ui-mono);
+  font-size: var(--step--1);
+}
+
+.effects dd {
+  margin: 0 0 var(--space-2);
+}
+
+.compare + .prose {
+  margin-top: var(--space-5);
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  margin-top: var(--space-8);
+  padding-block: var(--space-5) var(--space-7);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--step--1);
+}
+
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer a {
+  color: var(--accent);
+}
+
+.site-footer .footer-legal {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Tablet ---------- */
+
+@media (min-width: 48rem) {
+  .glance {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stepper {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .ways li {
+    grid-template-columns: calc(var(--block) * 9) minmax(0, 16rem) 1fr;
+    align-items: start;
+  }
+
+  .compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Desktop ---------- */
+
+@media (min-width: 64rem) {
+  .hero-grid {
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .hero {
+    position: sticky;
+    top: var(--space-5);
+    grid-column: 1 / span 5;
+  }
+
+  #app {
+    grid-column: 6 / -1;
+  }
+
+  .band-grid {
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--space-5);
+    align-items: center;
+  }
+
+  .band .text {
+    grid-column: 1 / span 7;
+  }
+
+  .glance {
+    grid-template-columns: repeat(12, 1fr);
+  }
+
+  .ways li {
+    grid-template-columns: calc(var(--block) * 9) minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--space-5);
+  }
+
+  .faq {
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .faq h2 {
+    grid-column: 1 / span 4;
+    position: sticky;
+    top: var(--space-5);
+  }
+
+  .faq-list {
+    grid-column: 5 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq summary::after {
+    transition: background-size 0.15s;
+  }
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Vectorize a logo into an editable SVG, PDF, EPS or DXF in your browser. Fewer nodes, no upload, no account. See what makes a logo trace well and what to avoid."
+    />
+    <link rel="canonical" href="https://vectorfy-app.vercel.app/vectorize-logo" />
+    <title>Vectorize a Logo into SVG, PDF, EPS or DXF | Vectorfy</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <div id="site-top"></div>
+
+      <main>
+        <div class="hero-grid">
+          <header class="hero">
+            <h1>Vectorize a logo</h1>
+            <p class="lede">
+              Drop a PNG, JPG, WEBP, GIF, BMP or AVIF logo and download it as
+              SVG, PDF, EPS or DXF, made of editable shapes. The file is traced on your machine, so a
+              client logo is not sent to a server. You get the node count before
+              you download, which tells you whether the result is practical to
+              edit.
+            </p>
+            <p class="note">
+              PNG, JPG, WEBP, GIF, BMP and AVIF in. SVG, PDF, EPS, DXF and PNG
+              out. In your browser.
+            </p>
+          </header>
+
+          <div id="app">
+            <div id="converter"></div>
+          </div>
+        </div>
+
+        <div class="copy">
+          <section class="ruled" aria-labelledby="good-for">
+            <div class="section-head">
+              <h2 id="good-for">What a vector logo is good for</h2>
+            </div>
+            <div class="prose">
+              <p>
+                A vector logo scales without blur. The same file works on a
+                business card, a website header and a large print, and each one
+                stays sharp. It also lets you change colors and move shapes,
+                which a PNG cannot do because it only stores a fixed grid of
+                pixels.
+              </p>
+            </div>
+          </section>
+
+          <section class="band" aria-labelledby="trace-well">
+            <div class="band-grid">
+              <div class="text">
+                <h2 id="trace-well">What makes a logo trace well</h2>
+                <p>
+                  Flat shapes, solid fills, a handful of colors and clean edges
+                  give the best result. Wordmarks, simple marks and icons usually
+                  vectorize well. A logo with a photograph, a soft shadow, a
+                  gradient or a texture will trace into a heavy file with many
+                  nodes, because the tracer has to describe every color
+                  transition.
+                </p>
+                <p>
+                  Start from the largest, cleanest PNG you have. A small logo
+                  saved from a website has already lost the edge detail the
+                  tracer needs, and no vectorizer can recover it.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="fewer-nodes">
+            <div class="section-head">
+              <h2 id="fewer-nodes">
+                Fewer nodes means a logo you can still edit
+              </h2>
+            </div>
+            <div class="prose">
+              <p>
+                An automatic trace can turn a simple mark into thousands of
+                points. The file looks right at first, but opening it in a design
+                tool shows a dense mesh that is slow to select and hard to
+                change. Vectorfy fits geometric primitives to the image, so a clean
+                logo often lands in the tens or low hundreds of nodes. The page
+                reports the count, and warns when the result is likely too dense
+                to edit by hand.
+              </p>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="check-result">
+            <div class="section-head">
+              <h2 id="check-result">Check the result before you use it</h2>
+            </div>
+            <div class="prose">
+              <p>
+                Compare the preview with the original, then open the
+                downloaded file in your editor and zoom in on curves and corners.
+                A trace is an approximation, so small details can shift. For a
+                logo that must be exact, keep the original vector source if you
+                have it. Use tracing when the source file is lost and you only
+                have a bitmap.
+              </p>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="formats">
+            <div class="section-head">
+              <h2 id="formats">More than SVG</h2>
+            </div>
+            <div class="prose">
+              <p>
+                The same trace downloads in five formats. SVG for the web and
+                for Figma, Illustrator or Inkscape. PDF and EPS for print shops
+                and older design software. DXF for laser cutters, CNC, vinyl
+                plotters and CAD, with real circles where the shape is a perfect
+                circle. PNG at a higher resolution when you need a clean bitmap.
+              </p>
+              <p>
+                Set the size in millimeters or inches, switch to outline only for
+                cutting, use the black and white cut style for line drawings, or
+                drop several files and get them all in one .zip.
+              </p>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="related-pages">
+            <div class="section-head">
+              <h2 id="related-pages">Related pages</h2>
+            </div>
+            <div class="prose">
+              <p>
+                <a href="/png-to-svg">PNG to vector</a> covers the file format in
+                detail. <a href="/svg-converter">Vector converter</a> handles JPG,
+                WEBP, GIF, BMP and AVIF.
+                <a href="/image-to-svg">Image to vector</a> explains the raster to
+                vector process. See
+                <a href="/vs/pngtosvg">Vectorfy vs pngtosvg</a> for an honest
+                comparison.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div id="site-footer-nav"></div>
+        <p class="footer-note">
+          Runs entirely in your browser with Inkvec (Apache-2.0). No upload, no
+          account, no tracking. <a href="/">Back to the converter</a>.
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

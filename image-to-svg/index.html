@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Convert an image to SVG, PDF, EPS or DXF in your browser. PNG, JPG, WEBP, GIF, BMP and AVIF become editable vector paths, with no upload and no account. Learn which images convert well."
+    />
+    <link rel="canonical" href="https://vectorfy-app.vercel.app/image-to-svg" />
+    <title>Image to Vector Converter: SVG, PDF, EPS, DXF | Vectorfy</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <div id="site-top"></div>
+
+      <main>
+        <div class="hero-grid">
+          <header class="hero">
+            <h1>Image to vector converter</h1>
+            <p class="lede">
+              An image is a grid of pixels. A vector file is a list of shapes.
+              Converting one to the other means tracing the shapes in the image
+              and writing them as paths. Vectorfy does that in your browser for
+              PNG, JPG, WEBP, GIF, BMP and AVIF files, and it tells you how many
+              nodes the result has.
+            </p>
+            <p class="note">
+              PNG, JPG, WEBP, GIF, BMP and AVIF in. SVG, PDF, EPS, DXF and PNG
+              out. In your browser.
+            </p>
+          </header>
+
+          <div id="app">
+            <div id="converter"></div>
+          </div>
+        </div>
+
+        <div class="copy">
+          <section class="ruled" aria-labelledby="how">
+            <div class="section-head">
+              <h2 id="how">How image to vector conversion works</h2>
+            </div>
+            <div class="prose">
+              <p>
+                The converter reads the image, groups pixels by color and fits
+                geometric shapes along the boundaries. Each shape becomes an
+                element in the vector file. Because the result is made of shapes rather
+                than pixels, it scales without blur and you can edit the parts
+                separately.
+              </p>
+            </div>
+          </section>
+
+          <section class="band" aria-labelledby="which-images">
+            <div class="band-grid">
+              <div class="text">
+                <h2 id="which-images">Which images convert well</h2>
+                <p>
+                  Logos, icons, diagrams, lettering and flat illustrations
+                  convert well. They have few colors and clear edges, which is
+                  what a tracer needs. Screenshots and charts often work too
+                  when the shapes are simple.
+                </p>
+                <p>
+                  Photos, paintings and images with gradients or heavy texture
+                  do not convert well. A photo has millions of colors and soft
+                  transitions, so the SVG becomes large and does not behave like
+                  a clean vector file. For those, keep the image in PNG or JPG.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="better-trace">
+            <div class="section-head">
+              <h2 id="better-trace">Get a better trace</h2>
+            </div>
+            <div class="prose">
+              <p>
+                Use the largest source image you have. Crop out background noise
+                and unrelated detail before converting. If the image has a solid
+                background you do not want, remove it first, because the tracer
+                will otherwise spend nodes on its edges.
+              </p>
+              <p>
+                After the trace, check the node count. A low count means the
+                file is easy to edit. If the page warns that the count is high,
+                try a cleaner source or a simpler image.
+              </p>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="formats">
+            <div class="section-head">
+              <h2 id="formats">More than SVG</h2>
+            </div>
+            <div class="prose">
+              <p>
+                The same trace downloads in five formats. SVG for the web and
+                for Figma, Illustrator or Inkscape. PDF and EPS for print shops
+                and older design software. DXF for laser cutters, CNC, vinyl
+                plotters and CAD, with real circles where the shape is a perfect
+                circle. PNG at a higher resolution when you need a clean bitmap.
+              </p>
+              <p>
+                Set the size in millimeters or inches, switch to outline only for
+                cutting, use the black and white cut style for line drawings, or
+                drop several files and get them all in one .zip.
+              </p>
+            </div>
+          </section>
+
+          <section class="ruled" aria-labelledby="related-pages">
+            <div class="section-head">
+              <h2 id="related-pages">Related pages</h2>
+            </div>
+            <div class="prose">
+              <p>
+                <a href="/png-to-svg">PNG to vector</a> covers PNG files.
+                <a href="/svg-converter">Vector converter</a> explains the tool.
+                <a href="/vectorize-logo">Vectorize a logo</a> gives
+                logo-specific advice. See
+                <a href="/vs/pngtosvg">Vectorfy vs pngtosvg</a> for a comparison
+                with another converter.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div id="site-footer-nav"></div>
+        <p class="footer-note">
+          Runs entirely in your browser with Inkvec (Apache-2.0). No upload, no
+          account, no tracking. <a href="/">Back to the converter</a>.
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

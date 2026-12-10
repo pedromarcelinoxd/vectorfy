@@ -1,0 +1,52 @@
+{
+  "name": "vectorfy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "check": "biome check --error-on-warnings . && tsc --build",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:all": "playwright test",
+    "build": "vite build",
+    "preview": "vite preview",
+    "size": "size-limit",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@biomejs/biome": "^2.6.8",
+    "@playwright/test": "^1.65.1",
+    "@size-limit/file": "^14.3.0",
+    "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "^5.1.1",
+    "husky": "^9.1.7",
+    "size-limit": "^14.3.0",
+    "spdx-expression-parse": "^5.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "size-limit": [
+    {
+      "name": "Initial JS",
+      "path": "dist/assets/main-*.js",
+      "limit": "50 kB"
+    },
+    {
+      "name": "All JS",
+      "path": "dist/assets/*.js",
+      "limit": "200 kB"
+    }
+  ],
+  "dependencies": {
+    "fflate": "0.8.3",
+    "svgpath": "2.6.0"
+  }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "name": "accepted",
+    "color": "0e8a16",
+    "description": "Accepted by the maintainer; ready for a pull request"
+  },
+  {
+    "name": "accessibility",
+    "color": "1d76db",
+    "description": "Accessibility problem or improvement"
+  },
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Something isn't working"
+  },
+  {
+    "name": "documentation",
+    "color": "0075ca",
+    "description": "Improvements or additions to documentation"
+  },
+  {
+    "name": "duplicate",
+    "color": "cfd3d7",
+    "description": "This issue or pull request already exists"
+  },
+  {
+    "name": "enhancement",
+    "color": "a2eeef",
+    "description": "New feature or request"
+  },
+  {
+    "name": "good first issue",
+    "color": "7057ff",
+    "description": "Good for newcomers"
+  },
+  {
+    "name": "help wanted",
+    "color": "008672",
+    "description": "Extra attention is needed"
+  },
+  {
+    "name": "needs-info",
+    "color": "d876e3",
+    "description": "Waiting for the reporter; closed after 14 days without an answer"
+  },
+  {
+    "name": "needs-triage",
+    "color": "ededed",
+    "description": "Not triaged yet"
+  },
+  {
+    "name": "out-of-scope",
+    "color": "e4e669",
+    "description": "Outside the scope of the project"
+  }
+]

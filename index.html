@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Vectorize PNG, JPG, WEBP, GIF, BMP or AVIF images in your browser and download SVG, PDF, EPS, DXF or high-resolution PNG. Real-size output for laser and CNC, batch to .zip. No upload, no account."
+    />
+    <link rel="canonical" href="https://vectorfy-app.vercel.app/" />
+    <title>Vectorfy: Vectorize images to SVG, PDF, EPS and DXF in your browser</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Vectorfy",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any browser",
+        "url": "https://vectorfy-app.vercel.app/",
+        "description": "Vectorize PNG, JPG, WEBP, GIF, BMP and AVIF images into SVG, PDF, EPS, DXF or high-resolution PNG entirely in your browser.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "PNG, JPG, WEBP, GIF, BMP and AVIF input",
+          "Image to SVG, PDF, EPS and DXF conversion",
+          "SVG, PDF, EPS, DXF and high-resolution PNG output",
+          "DXF with true circles, arcs and lines for laser and CNC",
+          "Output at a real size in millimeters or inches",
+          "Adjustable colors, detail and background removal",
+          "Several files at once, downloaded as a .zip",
+          "Runs locally in the browser",
+          "No upload, no account, no watermark"
+        ]
+      }
+    </script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <div id="site-top"></div>
+
+      <main>
+        <div class="hero-grid">
+          <header class="hero">
+            <h1>Vectorize any image</h1>
+            <p class="lede">
+              Drop one image or a whole folder of them and download SVG, PDF, EPS,
+              DXF or a high-resolution PNG. Set the colors and the detail, size
+              the result in millimeters for a laser or CNC, and get everything
+              in one .zip. It is traced on your machine, so nothing is uploaded.
+            </p>
+            <p class="note">
+              PNG, JPG, WEBP, GIF, BMP and AVIF in. SVG, PDF, EPS, DXF and PNG
+              out. In your browser.
+            </p>
+            <p class="formats-badge" lang="pt-BR">
+              <strong>CONVERTA SUA IMAGEM EM VETOR</strong><br />
+              ENTRA PNG, JPG, WEBP, GIF, BMP OU AVIF. SAI SVG, PDF, EPS, DXF OU PNG
+            </p>
+          </header>
+
+          <div id="app">
+            <div id="converter"></div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div id="site-footer-nav"></div>
+        <p class="footer-note">Runs entirely in your browser with Inkvec (Apache-2.0). No upload, no
+        account, no tracking.</p>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

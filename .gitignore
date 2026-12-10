@@ -1,0 +1,39 @@
+# deps / build
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# env
+.env
+.env.*
+!.env.example
+
+# hosting CLIs
+.vercel/
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# editor / OS
+.DS_Store
+Thumbs.db
+*Zone.Identifier
+.idea/
+
+# claude code (local, per-machine)
+.claude/settings.local.json
+
+# local working notes (never committed)
+.local/
+
+.vercel
