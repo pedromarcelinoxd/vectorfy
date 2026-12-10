@@ -2,7 +2,7 @@
 @import "./ui/theme.css";
 @import "./ui/landing.css";
 
-/* Svgify page and converter. Colors, fonts and spacing come from the brand kit
+/* Vectorfy page and converter. Colors, fonts and spacing come from the brand kit
    tokens. Known exceptions: a few px/rem values for radius and control sizes, and
    the error/notice status colors in ui/theme.css (see brand/README.md). */
 

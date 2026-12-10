@@ -1,5 +1,4 @@
-/* Generic layout ported from Blur My Image's src/ui/landing.css, same class names,
-   so the two sites read as siblings. Svgify-only pieces live in src/style.css. */
+/* Layout shared by every page. Converter-only pieces live in src/style.css. */
 
 .page {
   position: relative;
@@ -22,18 +21,31 @@
 }
 
 .site-logo {
-  flex: 0 1 11.6875rem;
-  min-width: 7.5rem;
-  aspect-ratio: 187 / 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
   margin-right: auto;
-  background: var(--text);
-  mask: url("/logo-horizontal.svg") center / contain no-repeat;
+  color: var(--text);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.site-mark {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+
+.site-mark-anchor {
+  fill: var(--accent);
 }
 
 @media (forced-colors: active) {
-  .site-logo {
-    forced-color-adjust: none;
-    background: CanvasText;
+  .site-mark-anchor {
+    fill: CanvasText;
   }
 }
 

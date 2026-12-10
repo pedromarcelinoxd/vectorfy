@@ -1,6 +1,6 @@
 {
-  "name": "svgify",
-  "version": "1.2.0",
+  "name": "vectorfy",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.18.0",

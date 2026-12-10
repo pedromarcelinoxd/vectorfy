@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report privately through GitHub: [Report a vulnerability](https://github.com/icaromol/svgify/security/advisories/new). Do not open a public issue, pull request or discussion for it.
+Report privately through GitHub: [Report a vulnerability](https://github.com/pedromarcelinoxd/vectorfy/security/advisories/new). Do not open a public issue, pull request or discussion for it.
 
 Include what you found, the steps or a proof of concept, and what an attacker gains.
 

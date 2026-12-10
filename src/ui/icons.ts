@@ -1,5 +1,5 @@
 // Outline icons copied from brand/icons/, shared by the header and the converter.
-// Same stroke grammar as the Blur My Image editor: 24 x 24, 1.5 stroke, round caps.
+// Icon grammar: 24 x 24, 1.5 stroke, round caps.
 
 const paths = {
   light:

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Decisions follow the order in [Contributing](https://github.com/icaromol/svgify/blob/main/CONTRIBUTING.md#how-decisions-are-made).
+        Decisions follow the order in [Contributing](https://github.com/pedromarcelinoxd/vectorfy/blob/main/CONTRIBUTING.md#how-decisions-are-made).
 
         Please open this issue before writing code. A pull request for a feature without an accepted issue is likely to be closed.
   - type: textarea
@@ -20,7 +20,7 @@ body:
     id: proposal
     attributes:
       label: Proposed behavior
-      description: What should Svgify do?
+      description: What should Vectorfy do?
     validations:
       required: true
   - type: textarea

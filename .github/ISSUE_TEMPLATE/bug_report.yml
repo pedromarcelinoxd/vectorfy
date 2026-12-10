@@ -8,7 +8,7 @@ body:
       value: |
         Thanks for reporting. Do not attach files that contain private data or personal information. Reproduce the problem with public or synthetic data, or describe it.
 
-        Security problems go through the [private advisory form](https://github.com/icaromol/svgify/security/advisories/new), not here.
+        Security problems go through the [private advisory form](https://github.com/pedromarcelinoxd/vectorfy/security/advisories/new), not here.
   - type: textarea
     id: what-happened
     attributes:

@@ -4,7 +4,7 @@ Thanks for helping. This project has one maintainer, so a small, focused pull re
 
 ## Scope
 
-Svgify: convert PNG, JPG, WEBP, GIF, BMP and AVIF images into clean, editable SVG entirely in your browser. No upload, no account, no watermark.
+Vectorfy: convert PNG, JPG, WEBP, GIF, BMP and AVIF images into clean, editable SVG entirely in your browser. No upload, no account, no watermark.
 
 A change belongs here if it serves that purpose.
 

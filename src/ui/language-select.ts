@@ -1,4 +1,4 @@
-// Svgify ships one static page per language, not a runtime i18n. The selector
+// Vectorfy ships one static page per language, not a runtime i18n. The selector
 // moves between the pages that exist: the PT-BR site is the logo landing, and
 // its English counterpart is /vectorize-logo.
 

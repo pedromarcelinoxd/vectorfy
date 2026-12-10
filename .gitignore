@@ -36,6 +36,4 @@ Thumbs.db
 # local working notes (never committed)
 .local/
 
-# marketing renders (regenerate with marketing/social/render.mjs)
-marketing/social/out/
 .vercel

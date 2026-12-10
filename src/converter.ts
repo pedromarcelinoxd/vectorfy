@@ -2,7 +2,7 @@ import { cancelTrace, traceImage } from "./inkvec";
 import { type IconName, iconSvg } from "./ui/icons";
 
 const NODE_WARNING_THRESHOLD = 500;
-const FORMAT_KEY = "svgify-format";
+const FORMAT_KEY = "vectorfy-format";
 
 const SUPPORTED_TYPES = [
   "image/png",

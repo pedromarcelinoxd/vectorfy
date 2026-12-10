@@ -9,8 +9,8 @@
   --kit-grey-400: var(--grey-400);
   --kit-grey-100: var(--grey-100);
   --kit-grey-50: var(--grey-50);
-  --kit-blue-on-light: var(--blue-on-light);
-  --kit-blue-on-dark: var(--blue-on-dark);
+  --kit-accent-on-light: var(--accent-on-light);
+  --kit-accent-on-dark: var(--accent-on-dark);
 
   color-scheme: light;
   --bg: var(--grey-100);
@@ -19,7 +19,7 @@
   --text-muted: var(--grey-700);
   --border: var(--grey-100);
   --border-strong: var(--grey-700);
-  --accent: var(--blue-on-light);
+  --accent: var(--accent-on-light);
   --accent-text: var(--color-white);
   --checker: var(--color-white);
   --error-bg: #fde8e8;
@@ -39,7 +39,7 @@
   --panel: var(--kit-black);
   --panel-text: var(--kit-grey-50);
   --panel-muted: var(--kit-grey-400);
-  --panel-accent: var(--kit-blue-on-dark);
+  --panel-accent: var(--kit-accent-on-dark);
   --panel-border: transparent;
 }
 
@@ -51,7 +51,7 @@
   --text-muted: var(--grey-400);
   --border: var(--grey-700);
   --border-strong: var(--grey-400);
-  --accent: var(--blue-on-dark);
+  --accent: var(--accent-on-dark);
   --accent-text: var(--color-black);
   --checker: var(--grey-900);
   --error-bg: #3d1b1b;

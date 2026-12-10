@@ -8,19 +8,18 @@
   --grey-100: #eceef2;
   --grey-50: #f2f3f5;
 
-  --blue-on-dark: #7cc4ff;
-  --blue-on-light: #0d62b8;
+  --accent-on-dark: #ff8a5c;
+  --accent-on-light: #b03a0a;
 
   --bg: var(--color-black);
   --surface: var(--grey-900);
   --text: var(--grey-50);
   --muted: var(--grey-400);
-  --accent: var(--blue-on-dark);
+  --accent: var(--accent-on-dark);
 
   --paper: var(--grey-100);
   --ink: var(--color-black);
   --ink-muted: var(--grey-700);
-  --accent-on-light: var(--blue-on-light);
 
   --font-sans: "Liberation Sans", Arimo, Arial, Helvetica, sans-serif;
   --font-mono: "Liberation Mono", Cousine, "Courier New", monospace;

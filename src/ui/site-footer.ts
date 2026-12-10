@@ -3,7 +3,7 @@ const guides = [
   { href: "/vectorize-logo", label: "Vectorize a logo" },
   { href: "/svg-converter", label: "SVG converter" },
   { href: "/image-to-svg", label: "Image to SVG" },
-  { href: "/vs/pngtosvg", label: "Svgify vs pngtosvg" },
+  { href: "/vs/pngtosvg", label: "Vectorfy vs pngtosvg" },
   { href: "/converta-logo-pra-svg", label: "Logo pra SVG (PT)" },
 ];
 
@@ -29,7 +29,7 @@ export function mountFooter(root: HTMLElement): void {
   const legalList = document.createElement("ul");
   const source = document.createElement("li");
   const sourceLink = document.createElement("a");
-  sourceLink.href = "https://github.com/icaromol/svgify";
+  sourceLink.href = "https://github.com/pedromarcelinoxd/vectorfy";
   sourceLink.rel = "noopener";
   sourceLink.textContent = pt
     ? "Código no GitHub (MIT)"
