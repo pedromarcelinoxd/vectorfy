@@ -37,6 +37,16 @@ for (const format of formats) {
   });
 }
 
+test("keeps the complexity warning hidden for a simple image", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.setInputFiles("#file", fixture("sample.png"));
+
+  await expect(page.locator("#result")).toBeVisible();
+  await expect(page.locator("#complexity")).toBeHidden();
+});
+
 test("rejects an unsupported file with a clear message", async ({ page }) => {
   await page.goto("/");
   await page.setInputFiles("#file", {
