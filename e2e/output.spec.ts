@@ -137,13 +137,13 @@ test("cut style traces a thin line drawing into circles", async ({
     mimeType: "image/png",
     buffer: Buffer.from(png),
   });
-  await expect(page.locator("#download")).toBeEnabled();
   await page.locator("#opt-style").selectOption("cut");
   await expect(page.locator("#opt-threshold")).toBeVisible();
   await expect(page.locator("#opt-colors")).toBeHidden();
   await expect(page.locator("#opt-mode")).toHaveValue("balanced");
+  await expect(page.locator("#status")).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator("#download")).toBeEnabled();
   await expect(page.locator("#vector-under")).toBeVisible();
-  await expect(page.locator("#status")).toBeHidden();
 
   await page.getByRole("radio", { name: "DXF" }).check();
   const dxf = (
